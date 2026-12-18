@@ -1,0 +1,22 @@
+--		TRUNCATE TABLE dbo.EXM_WRE_Scheduling
+
+CREATE TABLE DataPipe_Prod.dbo.EXM_WRE_Scheduling
+(
+	ID						INT IDENTITY(1,1) NOT NULL
+	, ORG2_ID				VARCHAR(12)	NULL
+	, ORG9_ID				VARCHAR(12) NULL
+	, WO_No					VARCHAR(20) NULL
+	, Service_End_Date		DATETIME NULL
+	, Report_Execution_Date	DATETIME NULL
+	, Report_Sent			INT	NULL
+	, Pending_STS_Retest	INT NULL
+	, Pending_REC_Retest	INT NULL
+	, Pending_Quest			INT NULL
+	, Pending_Addition_Info	INT NULL
+
+ CONSTRAINT [PK_EXM_WRE_Scheduling] PRIMARY KEY CLUSTERED 
+(
+	ID ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
