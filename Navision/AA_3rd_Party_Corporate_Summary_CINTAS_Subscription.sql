@@ -1,0 +1,203 @@
+IF EXISTS (	SELECT  * FROM tempdb.dbo.sysobjects O
+			WHERE O.xtype IN ('U')  
+				AND O.id = object_id(N'tempdb..#TBL_TEMP'))
+DROP TABLE #TBL_TEMP;
+
+CREATE TABLE #TBL_TEMP
+(
+	EMAIL_ADDRESS	VARCHAR(256)
+)
+INSERT INTO #TBL_TEMP (EMAIL_ADDRESS)
+	VALUES ('cintasreferrals@examinetics.com')
+, ('Email2Case@examinetics.com')
+, ('mellon@cintas.com')
+, ('bunnellt2@cintas.com')
+, ('torrecillase@cintas.com')
+, ('cazarese@cintas.com')
+, ('nutig@cintas.com')
+, ('spencea@cintas.com')
+, ('Ruiz-McneelyJ2@cintas.com')
+, ('gutierrezs3@cintas.com')
+, ('Ealy-HillR@cintas.com')
+, ('GordenK@cintas.com')
+, ('BaldadoA@cintas.com')
+, ('thorupm@cintas.com')
+, ('McKillopR2@cintas.com')
+, ('whiteM2@cintas.com')
+, ('DeAndaC@cintas.com')
+, ('DurocherJ@cintas.com')
+, ('lambrightv@cintas.com')
+, ('HatchC2@cintas.com')
+, ('oneillr@cintas.com')
+, ('cordrayl@cintas.com')
+, ('mooreje2@cintas.com')
+, ('swartze@cintas.com')
+, ('MonsonJ2@cintas.com')
+, ('MccroryR@cintas.com')
+, ('LugoJ3@cintas.com')
+, ('singletonm2@cintas.com')
+, ('NixonE2@cintas.com')
+, ('sotochaveza@cintas.com')
+, ('hernandezp@cintas.com')
+, ('Palaciosj@cintas.com')
+, ('PattersonO@cintas.com')
+, ('manoab@cintas.com')
+, ('gilleyb@cintas.com')
+, ('skowrupk2@cintas.com')
+, ('carpentert2@cintas.com')
+, ('quacha@cintas.com')
+, ('MitchellB6@cintas.com')
+, ('heavlowj@cintas.com')
+, ('duncank@cintas.com')
+, ('hortonb@cintas.com')
+, ('montealegrew@cintas.com')
+, ('tinsleyc@cintas.com')
+, ('bowerj@cintas.com')
+, ('sterlingj@cintas.com')
+, ('claudiom@cintas.com')
+, ('smithmic@cintas.com')
+, ('barcusn@cintas.com')
+, ('schnipker@cintas.com')
+, ('hormanna@cintas.com')
+, ('clunkb@cintas.com')
+, ('willsonc@cintas.com')
+, ('draked2@cintas.com')
+, ('besse@cintas.com')
+, ('nilsonj@cintas.com')
+, ('wranovixk@cintas.com')
+, ('rolesk@cintas.com')
+, ('mcandrewp@cintas.com')
+, ('bakerr4@cintas.com')
+, ('vanhoutent@cintas.com')
+, ('KowalskeJ@cintas.com')
+, ('thigpenb@cintas.com')
+, ('holmanb@cintas.com')
+, ('albertc@cintas.com')
+, ('frankoc@cintas.com')
+, ('pintog@cintas.com')
+, ('castleberryl@cintas.com')
+, ('murphyn@cintas.com')
+, ('mitchells2@cintas.com')
+, ('giesent2@cintas.com')
+, ('bakerb@cintas.com')
+, ('castrod@cintas.com')
+, ('halld@cintas.com')
+, ('kazamaj@cintas.com')
+, ('suarezj@cintas.com')
+, ('ellisk@cintas.com')
+, ('ericksonm@cintas.com')
+, ('greenen@cintas.com')
+, ('dimarcon@cintas.com')
+, ('cookp@cintas.com')
+, ('orotellip@cintas.com')
+, ('WistromC@cintas.com')
+, ('plaker@cintas.com')
+, ('mcphaulv@cintas.com')
+, ('degrossk@cintas.com')
+, ('lallyt@cintas.com')
+, ('PurleeL@cintas.com')
+, ('GazardA@cintas.com')
+, ('luckmana@cintas.com')
+, ('chaparroa@cintas.com')
+, ('AcunaA3@cintas.com')
+, ('browna8@cintas.com')
+, ('currina@cintas.com')
+, ('Browanda@cintas.com')
+, ('Smithb9@cintas.com')
+, ('careyb@cintas.com')
+, ('Smithb4@cintas.com')
+, ('limpc@cintas.com')
+, ('CornwellL@cintas.com')
+, ('brownd3@cintas.com')
+, ('CobbD@cintas.com')
+, ('chased@cintas.com')
+, ('matneyd@cintas.com')
+, ('crabtreed@cintas.com')
+, ('peguesd@cintas.com')
+, ('WalkerE4@cintas.com')
+, ('johnsone2@cintas.com')
+, ('kostelace@cintas.com')
+, ('candelariaf@cintas.com')
+, ('smithf2@cintas.com')
+, ('GlaserW@cintas.com')
+, ('jewg@cintas.com')
+, ('abreuI@cintas.com')
+, ('heiting-doanej@cintas.com')
+, ('demkoj@cintas.com')
+, ('rutledgel@cintas.com')
+, ('mcwilliamsj@cintas.com')
+, ('cleverleyk@cintas.com')
+, ('gaultk@cintas.com')
+, ('Seayk@cintas.com')
+, ('woosleyK@cintas.com')
+, ('chinnk@cintas.com')
+, ('malcombel@cintas.com')
+, ('WynnL@cintas.com')
+, ('blankenshipl@cintas.com')
+, ('kostelacl@cintas.com')
+, ('heiting-doanej@cintas.com')
+, ('ElizondoL@cintas.com')
+, ('HyattM@cintas.com')
+, ('martinsonm@cintas.com')
+, ('thompsonma@cintas.com')
+, ('eckermanm@cintas.com')
+, ('RuizM2@cintas.com')
+, ('DahlkM@cintas.com')
+, ('rennerm@cintas.com')
+, ('overmyern@cintas.com')
+, ('harringtonn@cintas.com')
+, ('englandn@cintas.com')
+, ('lozawp@cintas.com')
+, ('greerr@cintas.com')
+, ('chavezr@cintas.com')
+, ('norriss@cintas.com')
+, ('KnightS2@cintas.com')
+, ('heidingsfelders@cintas.com')
+, ('phillipss2@cintas.com')
+, ('pittmans@cintas.com')
+, ('ruvalcabas@cintas.com')
+, ('kahns@cintas.com')
+, ('comitov@cintas.com')
+, ('harkeyv@cintas.com')
+, ('mccollumw@cintas.com')
+, ('VanderkolkA@cintas.com')
+, ('GonzalesL3@cintas.com')
+, ('marablea@cintas.com')
+, ('maxwella@cintas.com')
+, ('schultzA@cintas.com')
+, ('WettererC@cintas.com')
+, ('ledbettera@cintas.com')
+
+--SELECT * FROM #TBL_TEMP
+
+SELECT	STUFF((SELECT ';' + EMAIL_ADDRESS FROM #TBL_TEMP FOR XML PATH('')),1,1,'') AS EMAIL_TO
+		, 'Cintas Referrals Corporate Scheduling Summary ' + DATENAME(MONTH, GETDATE()) + ' ' + CONVERT(VARCHAR(2), DAY(GETDATE())) + ' ' + CONVERT(VARCHAR(4), YEAR(GETDATE())) AS SUBJECT
+		, 'CINTAS' AS THIRD_PARTY
+		, DATEADD(MONTH, -2, DATEADD(MONTH, DATEDIFF(MONTH, 0, GETDATE()), 0)) AS START_DATE
+		, DATEADD(YEAR, 1, DATEADD(MONTH, -2, DATEADD(MONTH, DATEDIFF(MONTH, 0, GETDATE()), 0))) AS END_DATE
+		, '<p style="font-family:Calibri,serif;font-size:16px;">'
+			+ '<b>Good afternoon everyone,<br><br>'
+			+ 'This report is designed to inform you of what clients are scheduled or not scheduled in the Examinetics system. Additionally, your accounts are on an 11 month scheduling window.<br>'
+			+ 'If your client&#8217s testing is not confirmed one month before their compliance date, it is marked lost as referenced in the 30 day breakdown below.<br>'
+			+ 'If you have an account you are actively working, and due to be marked lost, please just communicate that with me.<br><br>'
+			+ 'Please take a look at column L and provide any updates to the SalesPerson. If this person is inaccuarate, the communication from Examinetics is not being delivered to the appropiate person.<br><br>'
+			+ 'Thanks so much!</b></p>'
+			+ '<span style="font-family:Calibri,serif;font-size:16px;"><b>Report Breakdown</b></span><br>'
+			+ '<span style="font-family:Calibri,serif;font-size:16px;color:red;"><b>30/60/90/120 Days</b></span>'
+			+ '<ul><li><span style="font-family:Calibri,serif;font-size:16px;color:red;"><b>Lost</b></span><span style="font-family:Calibri,serif;font-size:16px;">&#8208 Accounts being marked lost today.</span></li>'
+			+ '<li><span style="font-family:Calibri,serif;font-size:16px;color:red;"><b>30 Days</b></span><span style="font-family:Calibri,serif;font-size:16px;">&#8208 All clients in this category have been contacted by the Client Services Coordinator. All clients that remain unscheduled will be marked lost on the LAST THURSDAY OF THIS MONTH and turned over to an Examinetics Sales Manager for resell.</span></li>'
+			+ '<li><span style="font-family:Calibri,serif;font-size:16px;color:red;"><b>60 Days</b></span><span style="font-family:Calibri,serif;font-size:16px;">&#8208 All clients in this category have been contacted by the Client Services Coordinator.</span></li>'
+			+ '<li><span style="font-family:Calibri,serif;font-size:16px;color:red;"><b>90 Days</b></span><span style="font-family:Calibri,serif;font-size:16px;">&#8208 All clients in this category have been contacted by the Client Services Coordinator.</span></li>'
+			+ '<li><span style="font-family:Calibri,serif;font-size:16px;color:red;"><b>120 Days</b></span><span style="font-family:Calibri,serif;font-size:16px;">&#8208 All clients in this category have not been contacted by the Client Services Coordinator. These clients should be contacted by a Cintas partner to confirm contact information or services.  </span>'
+			+ '<span style="font-family:Calibri,serif;font-size:16px;color:red;"><b><u>Examinetics is not ready to book testing at this time.</u></b></span></li></ul>'
+			+ '<span style="font-family:Calibri,serif;font-size:16px;color:green;"><b>Working</b></span><span style="font-family:Calibri,serif;font-size:16px;">&#8208 a new order has been received within the last 30 days and actively being scheduled.</span><br><br>'
+			+ '<span style="font-family:Calibri,serif;font-size:16px;color:blue;"><b>ORMC/RMC</b></span><span style="font-family:Calibri,serif;font-size:16px;">&#8208 the medical clearance link is still active with these clients. Your invoice for this service will be prepared 30 days after the initial set up of the link.</span><br><br>'
+			+ '<span style="font-family:Calibri,serif;font-size:16px;color:purple;"><b>Test/Bill</b></span><span style="font-family:Calibri,serif;font-size:16px;">&#8208 these clients have been scheduled over the next 2 weeks. Your invoice will be prepared and sent 24-48 hours after service is complete.</span><br><br>'
+			+ '<span style="font-family:Calibri,serif;font-size:16px;">Thank you,</span><br>'
+			+ '<span style="font-family:Calibri,serif;font-size:18px;color:#222c7d";><b>Maci Davey</b></span><br>'
+			+ '<span style="font-family:Calibri,serif;font-size:16px;color:#222c7d;"><i>Supervisor, Client Engagement</i></span><br>'
+			+ '<span style="font-family:Calibri,serif;font-size:24px;color:#222c7d;">examinetics</span><br>'
+			+ '<span style="font-family:Calibri,serif;font-size:16px;color:#222c7d;">10561 Barkley Place, Suite 400</span><br>'
+			+ '<span style="font-family:Calibri,serif;font-size:16px;color:#222c7d;">Overland Park, KS 66212</span><br>'
+			+ '<span style="font-family:Calibri,serif;font-size:16px;color:#222c7d;">Office Direct: 913-323-2419</span><br>'
+			+ '<span style="font-family:Calibri,serif;font-size:16px;color:#222c7d;"><b><a href="http://www.examinetics.com">www.examinetics.com</a></b></span>' AS COMMENTS

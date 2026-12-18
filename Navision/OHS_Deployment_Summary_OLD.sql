@@ -1,0 +1,243 @@
+DECLARE @PARM_START DATETIME
+DECLARE @PARM_STOP	DATETIME
+DECLARE @PARM_PLAN	VARCHAR(20)
+
+--SET @PARM_START = '12/29/2013' 
+--SET @PARM_STOP = '12/27/2014'
+SET @PARM_START = '12/30/2012' 
+SET @PARM_STOP = '12/28/2013'
+SET @PARM_PLAN = '2014_PLAN'
+
+DECLARE @TBL_BUDGET TABLE
+(
+	CATEGORY		VARCHAR(20)
+	, CATEGORY_SORT	INT
+	, PERIOD		INT
+	, YR			INT
+	, REGION_SORT	INT
+	, REGION_TYPE	VARCHAR(20)
+	, RESULT		DEC(10,1)
+)
+
+DECLARE @TBL_PLAN TABLE
+(
+	CATEGORY		VARCHAR(20)
+	, CATEGORY_SORT	INT
+	, PERIOD		INT
+	, YR			INT
+	, REGION_SORT	INT
+	, REGION_TYPE	VARCHAR(20)
+	, RESULT		DEC(10,1)
+)
+
+DECLARE @TBL_ACTUAL TABLE
+(
+	CATEGORY		VARCHAR(20)
+	, CATEGORY_SORT	INT
+	, PERIOD		INT
+	, YR			INT
+	, REGION_SORT	INT
+	, REGION_TYPE	VARCHAR(20)
+	, RESULT		DEC(10,1)
+)
+
+DECLARE @TBL_VARIANCE TABLE
+(
+	CATEGORY		VARCHAR(20)
+	, CATEGORY_SORT	INT
+	, PERIOD		INT
+	, YR			INT
+	, REGION_SORT	INT
+	, REGION_TYPE	VARCHAR(20)
+	, RESULT		DEC(10,1)
+)
+
+INSERT INTO @TBL_BUDGET
+	SELECT	CATEGORY
+			, CATEGORY_SORT
+			, PERIOD
+			, YR
+			, CASE WHEN REGION_TYPE	= 'Hub Home'	THEN 1
+				WHEN REGION_TYPE	= 'Hub Away'	THEN 2
+				WHEN REGION_TYPE	= 'Routed'		THEN 3
+				WHEN REGION_TYPE	= 'Rail'		THEN 4 END AS REGION_SORT
+			, REGION_TYPE
+			, RESULT
+	FROM
+	(
+		SELECT  'Budget' AS CATEGORY
+				, 1 AS CATEGORY_SORT
+				, period_no	AS PERIOD
+				, MIS_Reports.dbo.uf_NAV_AccountingPeriodYear(month_date) AS YR
+				, budg_audio_HH		AS 'Hub Home'
+				, budg_audio_HA		AS 'Hub Away'			
+				, budg_audio_Routed	AS 'Routed'		
+				, budg_audio_Rail	AS 'Rail'
+		FROM dbo.Examinetics$EXM_Budget_NEW B
+			INNER JOIN MIS_Reports.dbo.uv_NAV_AccountingPeriods P ON P.period_start = B.month_date
+		WHERE plan_type = @PARM_PLAN
+			AND entry_type = 'PLAN'
+			AND month_date BETWEEN @PARM_START AND @PARM_STOP
+	) T
+	UNPIVOT
+	(
+		RESULT FOR REGION_TYPE IN ([Hub Home], [Hub Away], Routed, [Rail])
+	) P
+
+--select * from @TBL_BUDGET -- WHERE PERIOD = 1
+
+ INSERT INTO @TBL_PLAN
+	SELECT	CATEGORY
+			, CATEGORY_SORT
+			, PERIOD
+			, YR
+			, CASE WHEN REGION_TYPE	= 'Hub Home'	THEN 1
+				WHEN REGION_TYPE	= 'Hub Away'	THEN 2
+				WHEN REGION_TYPE	= 'Routed'		THEN 3
+				WHEN REGION_TYPE	= 'Rail'		THEN 4 END AS REGION_SORT
+			, REGION_TYPE
+			, RESULT
+	FROM
+	(
+		SELECT  'Plan' AS CATEGORY
+				, 2 AS CATEGORY_SORT
+				, G.Period AS PERIOD
+				, G.[Year] AS YR
+				, COALESCE(SUM(G.HS_Home), 0)	AS 'Hub Home'
+				, COALESCE(SUM(G.HS_Away), 0)	AS 'Hub Away'
+				, COALESCE(SUM(G.Routed), 0)	AS 'Routed'		
+				, COALESCE(SUM(G.Rail), 0)		AS 'Rail'
+	FROM dbo.[Examinetics$OHS_Deployment_Goals] G
+	WHERE MIS_Reports.dbo.uf_NAV_AccountingPeriodYear(@PARM_START) = G.[Year]
+	GROUP BY G.Period
+			, G.[Year]
+	) T
+	UNPIVOT
+	(
+		RESULT FOR REGION_TYPE IN ([Hub Home], [Hub Away], Routed, [Rail])
+	) P
+
+--SELECT * FROM @TBL_PLAN -- WHERE PERIOD = 1
+
+INSERT INTO @TBL_ACTUAL
+	SELECT  'Actual' AS CATEGORY
+			, 3 AS CATEGORY_SORT
+			, PERIOD
+			, YR
+			, CASE WHEN REGION_TYPE	= 'Hub Home'	THEN 1
+				WHEN REGION_TYPE	= 'Hub Away'	THEN 2
+				WHEN REGION_TYPE	= 'Routed'		THEN 3
+				WHEN REGION_TYPE	= 'Rail'		THEN 4 END AS REGION_SORT
+			, REGION_TYPE
+			, SUM(T.PROD_Days_plan) AS OHS_DEPLOY_DAYS
+			--, SUM(T.PROD_Days_plan_SHIFT) AS PROD_Days_plan_SHIFT
+			--, SUM(T.PROD_Days_plan_WOL) AS PROD_Days_plan_WOL
+	FROM
+	(
+		SELECT	WOH.No_ AS WO_No
+				, MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(RSE.Date) AS PERIOD
+				, MIS_Reports.dbo.uf_NAV_AccountingPeriodYear(RSE.Date) AS YR
+				, CASE WHEN REG.type = 'HUB_HOME' THEN 'Hub Home'
+					WHEN REG.type = 'HUB_AWAY' THEN 'Hub Away'
+					WHEN REG.type = 'ROUTED' THEN 'Routed'
+					WHEN REG.type = 'SPECIAL' THEN 'Rail' END AS REGION_TYPE
+				--, SUM(MIS_Reports.dbo.uf_NAV_RSE_ShiftSize(RSE.Duration, RSE.[Work Order No_], 0)) AS PROD_Days_plan_SHIFT
+				, MIS_Reports.dbo.uf_NAV_WOL_TotalOHSReq_Actual(WOH.No_) AS PROD_Days_plan
+		FROM EXAM_PROD.dbo.[Examinetics$Work Order Header] WOH
+			INNER JOIN EXAM_PROD.dbo.[Examinetics$Resource Schedule Entry] RSE ON RSE.[Work Order No_] = WOH.No_
+			LEFT OUTER JOIN EXAM_PROD.dbo.Examinetics$region_mgmt REG ON REG.region_no = WOH.region_no
+		WHERE RSE.Date BETWEEN @PARM_START AND @PARM_STOP
+			AND WOH.service_type IN ('AUDIO')
+			AND (WOH.Status NOT IN ('OPEN', 'LOST', 'CANCELLED'))
+			AND WOH.[Account Administrator] <> 'MTROIANO' 
+			AND RSE.Type = 1
+			AND RSE.No_ <> ''
+			AND RSE.Purpose = 'SHIFT'
+		--GROUP BY WOH.No_	
+		--	, MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(RSE.Date)
+		--	, MIS_Reports.dbo.uf_NAV_AccountingPeriodYear(RSE.Date)
+		--	, REG.type
+		--	, MIS_Reports.dbo.uf_NAV_WOL_TotalOHSReq_Actual(WOH.No_)
+	) T
+	GROUP BY PERIOD
+			, YR
+			, REGION_TYPE
+
+--SELECT * FROM @TBL_ACTUAL WHERE PERIOD = 1
+
+INSERT INTO @TBL_ACTUAL
+	SELECT	A.CATEGORY
+			, A.CATEGORY_SORT
+			, A.PERIOD
+			, A.YR
+			, A.REGION_SORT
+			, A.REGION_TYPE
+			, A.RESULT
+	FROM
+	(
+		SELECT	'Actual' AS CATEGORY
+				, 3 AS CATEGORY_SORT
+				, B.PERIOD
+				, B.YR
+				, C.REGION_SORT
+				, C.REGION_TYPE
+				, 0 AS RESULT
+		FROM
+		(
+			SELECT	DISTINCT PERIOD
+					, YR
+			FROM @TBL_BUDGET
+		) B
+			CROSS JOIN
+				(
+					SELECT	DISTINCT REGION_SORT
+							, REGION_TYPE
+					FROM @TBL_ACTUAL
+				) C
+	) A
+		LEFT JOIN @TBL_ACTUAL B ON B.CATEGORY = A.CATEGORY
+								AND B.CATEGORY_SORT = A.CATEGORY_SORT
+								AND B.PERIOD = A.PERIOD
+								AND B.YR = A.YR
+								AND B.REGION_SORT = A.REGION_SORT
+	WHERE B.CATEGORY IS NULL
+
+INSERT INTO @TBL_VARIANCE
+	SELECT	'Bud Vs. Act' AS CATEGORY
+			, 4 AS CATEGORY_SORT
+			, B.PERIOD
+			, B.YR
+			, B.REGION_SORT
+			, B.REGION_TYPE
+			, A.RESULT - B.RESULT AS RESULT
+	FROM @TBL_BUDGET B
+		LEFT OUTER JOIN @TBL_ACTUAL A ON A.PERIOD = B.PERIOD
+									AND A.YR = B.YR
+									AND A.REGION_SORT = B.REGION_SORT
+
+	UNION ALL
+	SELECT	'Plan Vs. Act' AS CATEGORY
+			, 5 AS CATEGORY_SORT
+			, P.PERIOD
+			, P.YR
+			, P.REGION_SORT
+			, P.REGION_TYPE
+			, A.RESULT - P.RESULT AS RESULT
+	FROM @TBL_PLAN P
+		LEFT OUTER JOIN @TBL_ACTUAL A ON A.PERIOD = P.PERIOD
+									AND A.YR = P.YR
+									AND A.REGION_SORT = P.REGION_SORT
+SELECT *
+FROM @TBL_BUDGET
+
+UNION ALL
+SELECT *
+FROM @TBL_PLAN
+
+UNION ALL
+SELECT *
+FROM @TBL_ACTUAL
+
+UNION ALL
+SELECT *
+FROM @TBL_VARIANCE

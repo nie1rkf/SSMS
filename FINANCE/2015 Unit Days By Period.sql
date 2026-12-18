@@ -1,0 +1,27 @@
+SELECT	UNIT
+		, SUM(CASE WHEN Period = 1 THEN CT ELSE 0 END)  AS P1 
+		, SUM(CASE WHEN Period = 2 THEN CT ELSE 0 END)  AS P2 
+		, SUM(CASE WHEN Period = 3 THEN CT ELSE 0 END)  AS P3 
+		, SUM(CASE WHEN Period = 4 THEN CT ELSE 0 END)  AS P4 
+		, SUM(CASE WHEN Period = 5 THEN CT ELSE 0 END)  AS P5 
+		, SUM(CASE WHEN Period = 6 THEN CT ELSE 0 END)  AS P6 
+		, SUM(CASE WHEN Period = 7 THEN CT ELSE 0 END)  AS P7 
+		, SUM(CASE WHEN Period = 8 THEN CT ELSE 0 END)  AS P8 
+		, SUM(CASE WHEN Period = 9 THEN CT ELSE 0 END)  AS P9 
+		, SUM(CASE WHEN Period = 10 THEN CT ELSE 0 END) AS P10
+		, SUM(CASE WHEN Period = 11 THEN CT ELSE 0 END) AS P11
+		, SUM(CASE WHEN Period = 12 THEN CT ELSE 0 END) AS P12
+FROM
+(
+	SELECT	dbo.uf_NAV_AccountingPeriodNo(Date) AS Period
+			, No_ AS UNIT
+			, COUNT(DISTINCT Date) AS CT
+	FROM EXAM_PROD.dbo.[Examinetics$Resource Schedule Entry]
+	WHERE Date BETWEEN '2014-12-28 00:00:00.000' AND '2015-12-26 00:00:00.000'
+		AND Type = 2
+		AND No_ <> ''
+	GROUP BY dbo.uf_NAV_AccountingPeriodNo(Date)
+			, No_
+) T
+GROUP BY UNIT
+ORDER BY UNIT

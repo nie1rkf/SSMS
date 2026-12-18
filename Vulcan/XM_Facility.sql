@@ -1,0 +1,112 @@
+--========================================================================================
+-- Commented out in the report
+--========================================================================================
+DECLARE @PARM_CLIENTID			VARCHAR(12)
+DECLARE @PARM_GROUP				INT
+DECLARE @PARM_ACTIVE_FACILITY	INT
+
+SET @PARM_CLIENTID			= '112936'	-- Vulcan Client Code
+SET @PARM_GROUP				= 99		-- Either 2 (Divison Levels) or 99 (Facility Level)
+SET @PARM_ACTIVE_FACILITY	= 0			-- 0 = Active; 1 = Inactive
+--========================================================================================
+--========================================================================================
+
+DECLARE @TBL_FACILITIES TABLE
+(
+	ORG_ID			VARCHAR(12)
+	, ORG_NAME		VARCHAR(50)
+	, PARENT_ORG_ID	VARCHAR(12)
+	, LEVEL			INT
+	, HIERARCHY		VARCHAR(2000)
+)
+
+IF @PARM_GROUP = 99
+BEGIN
+		
+	SELECT	ORG_ID
+			, ORG_LABEL
+	FROM
+	(
+		SELECT	ORG_ID
+				, 2 AS SORT
+				, ORG_NAME + ' (' + ORG_ID + ')'  AS ORG_LABEL
+		FROM dbo.EXM_ORGINFO
+		WHERE ORG_NUM = 9
+			AND COMPANY = @PARM_CLIENTID
+			AND ((INACTIVE = 0 AND @PARM_ACTIVE_FACILITY = 0)
+				OR @PARM_ACTIVE_FACILITY = 1)
+
+		UNION ALL
+		SELECT	'10000' AS ORG_ID
+			, 1 AS SORT
+			, 'Unassigned' as ORG_LABEL
+	) A
+	ORDER BY SORT
+			, ORG_LABEL
+END
+ELSE
+BEGIN
+	;WITH CTE 
+	AS
+	(
+		SELECT	C.ORG_ID
+				, C.ORG_NAME
+				, C.NAVISION_PARENT_ORG_ID AS PARENT_ORG_ID
+				, 1 AS LEVEL
+				, CONVERT(VARCHAR(2000), C.ORG_ID) AS HIERARCHY
+		FROM dbo.EXM_ORGINFO C 
+		WHERE C.COMPANY = @PARM_CLIENTID
+			AND C.ORG_NUM = 2
+			AND ((INACTIVE = 0 AND @PARM_ACTIVE_FACILITY = 0)
+				OR @PARM_ACTIVE_FACILITY = 1)
+
+		UNION ALL
+		SELECT	A.ORG_ID
+				, A.ORG_NAME
+				, A.NAVISION_PARENT_ORG_ID  AS PARENT_ORG_ID
+				, CTE.LEVEL + 1 AS LEVEL
+				, CONVERT(VARCHAR(2000), CTE.HIERARCHY + '\' + A.ORG_ID) AS HIERARCHY
+		FROM dbo.EXM_ORGINFO A
+			INNER JOIN CTE ON CTE.ORG_ID = A.NAVISION_PARENT_ORG_ID
+		WHERE A.ORG_NUM = 9
+			AND A.ORG_ID <> A.COMPANY 
+			AND ((A.INACTIVE = 0 AND @PARM_ACTIVE_FACILITY = 0)
+				OR @PARM_ACTIVE_FACILITY = 1)
+	)
+	INSERT INTO @TBL_FACILITIES
+		SELECT	ORG_ID			
+				, ORG_NAME		
+				, PARENT_ORG_ID	
+				, LEVEL			
+				, HIERARCHY		
+		FROM CTE
+		WHERE ORG_ID <> PARENT_ORG_ID
+
+	SELECT	ORG_ID
+			, ORG_LABEL
+	FROM
+	(
+		SELECT	T.ORG_ID
+				, @PARM_GROUP AS SORT
+				, T.ORG_NAME + ' (' + T.ORG_ID + ')' AS ORG_LABEL
+		FROM @TBL_FACILITIES T
+			INNER JOIN
+				( 
+					SELECT	B.HIERARCHY
+							, MAX(A.LEVEL) AS MAX_LEVEL
+					FROM @TBL_FACILITIES A
+						INNER JOIN @TBL_FACILITIES B ON B.LEVEL = 2
+					WHERE A.HIERARCHY LIKE B.HIERARCHY + '%'
+					GROUP BY B.HIERARCHY
+				) X ON T.HIERARCHY LIKE X.HIERARCHY + '%'
+					AND X.MAX_LEVEL <> T.LEVEL
+		WHERE T.LEVEL IN (@PARM_GROUP)
+
+		UNION ALL
+		SELECT	'10000' AS ORG_ID
+				, 1 AS SORT
+				, 'Unassigned' as ORG_LABEL
+	) A
+	ORDER BY SORT
+			, ORG_LABEL
+END

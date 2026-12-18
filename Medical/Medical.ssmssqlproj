@@ -1,0 +1,112 @@
+<?xml version="1.0"?>
+<SqlWorkbenchSqlProject xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Name="Medical">
+  <Items>
+    <LogicalFolder Name="Connections" Type="2" Sorted="true">
+      <Items>
+        <ConnectionNode Name="FRAMAURO\DELTA:TPA\rfrain">
+          <Created>2017-08-18T07:55:14.4807971-05:00</Created>
+          <Type>SQL</Type>
+          <Server>FRAMAURO\DELTA</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB>Imports</InitialDB>
+          <LoginTimeout>15</LoginTimeout>
+          <TrustServerCertificate>False</TrustServerCertificate>
+          <EncryptionOption>True</EncryptionOption>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+        <ConnectionNode Name="MERCATOR\ALPHA:TPA\rfrain">
+          <Created>2016-05-26T13:05:33.562123-05:00</Created>
+          <Type>SQL</Type>
+          <Server>MERCATOR\ALPHA</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB>DataPipe_PROD</InitialDB>
+          <LoginTimeout>15</LoginTimeout>
+          <TrustServerCertificate>False</TrustServerCertificate>
+          <EncryptionOption>True</EncryptionOption>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+        <ConnectionNode Name="VESCONTE\TANGO:TPA\rfrain">
+          <Created>2017-03-23T12:50:30.1641996-05:00</Created>
+          <Type>SQL</Type>
+          <Server>VESCONTE\TANGO</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB>DataPipe_PROD</InitialDB>
+          <LoginTimeout>15</LoginTimeout>
+          <TrustServerCertificate>False</TrustServerCertificate>
+          <EncryptionOption>True</EncryptionOption>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Queries" Type="0" Sorted="true">
+      <Items>
+        <FileNode Name="LabCorp_Special_Notification.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:FRAMAURO\DELTA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>FRAMAURO\DELTA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>LabCorp_Special_Notification.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MED_Clearance_ Review_Comments.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MED_Clearance_ Review_Comments.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MED_Clearance_Revenue_Tracking.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MED_Clearance_Revenue_Tracking.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MED_Clearance_Review_Control.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MED_Clearance_Review_Control.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MED_ClearanceBatchTracking.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MED_ClearanceBatchTracking.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MED_Special_Notification_V2.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MED_Special_Notification_V2.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MED_Turnaround_Times.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MED_Turnaround_Times.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Medical Clearances Trends.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Medical Clearances Trends.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OQ0010_Online_Questionnaire_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:VESCONTE\TANGO:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>VESCONTE\TANGO</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OQ0010_Online_Questionnaire_Summary.sql</FullPath>
+        </FileNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Miscellaneous" Type="3" Sorted="true">
+      <Items />
+    </LogicalFolder>
+  </Items>
+</SqlWorkbenchSqlProject>

@@ -1,0 +1,33 @@
+DECLARE @PARM_XID VARCHAR(25)
+SET @PARM_XID = '18552339'
+
+Select ORG2_ID, ORG9_ID, * from dbo.PERSONNEL where ORG2_ID = '110543' and EMPLOYEE_ID = @PARM_XID
+
+select ORG2_ID, ORG9_ID, * from dbo.HEARING where EMPLOYEE_ID = @PARM_XID
+
+update dbo.PERSONNEL
+set MOD_DATE_TIME = GETDATE()
+	, MOD_USR_NAME = SYSTEM_USER
+	, ORG9_ID = '223825'
+where EMPLOYEE_ID = @PARM_XID
+
+exec dbo.up_EXM_EmployeeMove @PARM_XID,'110543', '223825', '164025', '289028', 'Move AND make BATCH_IDs NULL. I will fix them.'
+
+
+--select * from dbo.BATCH where Company_No = '164025' order by Start desc
+
+update dbo.HEARING
+set MOD_DATE_TIME = GETDATE()
+	, MOD_USR_NAME = SYSTEM_USER
+	, BATCH_ID = '4760036'
+where EMPLOYEE_ID = @PARM_XID
+
+update dbo.QUESTIONNAIRE
+set MOD_DATE_TIME = GETDATE()
+	, MOD_USR_NAME = SYSTEM_USER
+	, BATCH_ID = '4760036'
+where EMPLOYEE_ID = @PARM_XID
+
+Select ORG2_ID, ORG9_ID, * from dbo.PERSONNEL where EMPLOYEE_ID = @PARM_XID
+
+

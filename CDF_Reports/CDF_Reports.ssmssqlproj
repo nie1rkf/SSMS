@@ -1,0 +1,82 @@
+<?xml version="1.0"?>
+<SqlWorkbenchSqlProject xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Name="CDF_Reports">
+  <Items>
+    <LogicalFolder Name="Connections" Type="2" Sorted="true">
+      <Items>
+        <ConnectionNode Name="MERCATOR\ALPHA:TPA\rfrain">
+          <Created>2016-07-29T08:25:55.7334082-05:00</Created>
+          <Type>SQL</Type>
+          <Server>MERCATOR\ALPHA</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB />
+          <LoginTimeout>15</LoginTimeout>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+        <ConnectionNode Name="VESCONTE\TANGO:TPA\rfrain">
+          <Created>2016-08-05T13:28:27.9077489-05:00</Created>
+          <Type>SQL</Type>
+          <Server>VESCONTE\TANGO</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB />
+          <LoginTimeout>15</LoginTimeout>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Queries" Type="0" Sorted="true">
+      <Items>
+        <FileNode Name="Client CDF Errors.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Client CDF Errors.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Disney CDF Errors.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Disney CDF Errors.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MC All Submitted Data.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MC All Submitted Data.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MC All Submitted Data_Report_Version.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MC All Submitted Data_Report_Version.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MC Exceptions.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MC Exceptions.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MC_Possible_Deplicates.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MC_Possible_Deplicates.sql</FullPath>
+        </FileNode>
+        <FileNode Name="SWA CDF Errors.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>SWA CDF Errors.sql</FullPath>
+        </FileNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Miscellaneous" Type="3" Sorted="true">
+      <Items />
+    </LogicalFolder>
+  </Items>
+</SqlWorkbenchSqlProject>

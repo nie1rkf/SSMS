@@ -1,0 +1,36 @@
+USE [WHD]
+
+declare @parm_ticketid	int
+set @parm_ticketid = 307696
+
+	update dbo.TECH_NOTE
+	set CREATION_DATE		= '2023-8-28 15:30:32.000'	
+		, TECH_NOTE_DATE	= '2023-8-28 15:30:32.000'
+	where TECH_NOTE_ID = @parm_ticketid
+
+select *
+from dbo.TECH_NOTE
+where TECH_NOTE_ID = @parm_ticketid
+
+
+/*
+update dbo.job_ticket
+set LAST_CLIENT_REMINDER_DATE		= '2015-06-29 07:03:59.000'
+		, LAST_EMAIL_SEND_DATE		= '2015-06-29 07:03:59.000'
+		, LAST_REMINDER_DATE		= '2015-06-29 07:03:59.000'
+		, LAST_STATUS_UPDATE_TIME	= '2015-06-29 07:03:59.000'
+		, LAST_UPDATED				= '2015-06-29 07:03:59.000'
+		, REPORT_DATE				= '2015-06-29 07:03:59.000'
+where JOB_TICKET_ID = 53354
+
+
+select LAST_CLIENT_REMINDER_DATE
+		, LAST_EMAIL_SEND_DATE
+		, LAST_REMINDER_DATE
+		, LAST_STATUS_UPDATE_TIME
+		, LAST_UPDATED
+		, REPORT_DATE
+
+from dbo.job_ticket
+where JOB_TICKET_ID = 53354
+*/

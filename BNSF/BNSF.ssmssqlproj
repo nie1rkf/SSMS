@@ -1,0 +1,234 @@
+<?xml version="1.0"?>
+<SqlWorkbenchSqlProject xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Name="BNSF">
+  <Items>
+    <LogicalFolder Name="Connections" Type="2" Sorted="true">
+      <Items>
+        <ConnectionNode Name="MERCATOR\ALPHA:TPA\rfrain">
+          <Created>2017-08-02T09:19:05.7414455-05:00</Created>
+          <Type>SQL</Type>
+          <Server>MERCATOR\ALPHA</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB />
+          <LoginTimeout>15</LoginTimeout>
+          <TrustServerCertificate>False</TrustServerCertificate>
+          <EncryptionOption>True</EncryptionOption>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Queries" Type="0" Sorted="true">
+      <Items>
+        <FileNode Name="BNAS_INSERT INTO .sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNAS_INSERT INTO .sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Audiologist Review Summar With Notification Graph.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Audiologist Review Summar With Notification Graph.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Clearance Broken Out By Cost Center.sql">
+          <AssociatedConnectionMoniker />
+          <AssociatedConnSrvName />
+          <AssociatedConnUserName />
+          <FullPath>BNSF Clearance Broken Out By Cost Center.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Clearance Letter By Event.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Clearance Letter By Event.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Clearance Letter.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Clearance Letter.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Clearance.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Clearance.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Fit Test.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Fit Test.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF FRA Data Export.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF FRA Data Export.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Multiple Clearances.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Multiple Clearances.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Notification Graph.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Notification Graph.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Notification Graph_2012.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Notification Graph_2012.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Notification Graph_By_Event.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Notification Graph_By_Event.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Notification Graph_By_Event_2012.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Notification Graph_By_Event_2012.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Program Details_EXAM_NEW.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Program Details_EXAM_NEW.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Program Details_V2.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Program Details_V2.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Program Details_OLD.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Program Details_OLD.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Program Summary_NEW.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Program Summary_NEW.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Program Summary_NEW_v2.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Program Summary_NEW_v2.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF QC DataPipe Hourly.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF QC DataPipe Hourly.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF RespFit Clearance PLHCP.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF RespFit Clearance PLHCP.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Respirator Clearance PLHCP.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Respirator Clearance PLHCP.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Vision Child Export.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Vision Child Export.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF Vision Export.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF Vision Export.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF_40_dB.sql">
+          <AssociatedConnectionMoniker />
+          <AssociatedConnSrvName />
+          <AssociatedConnUserName />
+          <FullPath>BNSF_40_dB.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF_Clearance.sql">
+          <AssociatedConnectionMoniker />
+          <AssociatedConnSrvName />
+          <AssociatedConnUserName />
+          <FullPath>BNSF_Clearance.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF_FRA_Card.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF_FRA_Card.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF_FRA_Data_Capture.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF_FRA_Data_Capture.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF_FRA_Details.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF_FRA_Details.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF_FRA_Hearing_Exceptions.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF_FRA_Hearing_Exceptions.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF_INSERT INTO EXM_FRAExceptionsResolution.sql">
+          <AssociatedConnectionMoniker />
+          <AssociatedConnSrvName />
+          <AssociatedConnUserName />
+          <FullPath>BNSF_INSERT INTO EXM_FRAExceptionsResolution.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF_RespClr_FitTest_Activity.sql">
+          <AssociatedConnectionMoniker />
+          <AssociatedConnSrvName />
+          <AssociatedConnUserName />
+          <FullPath>BNSF_RespClr_FitTest_Activity.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF_Scheduling.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>BNSF_Scheduling.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF_Tests_With_No_Participants.sql">
+          <AssociatedConnectionMoniker />
+          <AssociatedConnSrvName />
+          <AssociatedConnUserName />
+          <FullPath>BNSF_Tests_With_No_Participants.sql</FullPath>
+        </FileNode>
+        <FileNode Name="BNSF_Vision_Color_Test.sql">
+          <AssociatedConnectionMoniker />
+          <AssociatedConnSrvName />
+          <AssociatedConnUserName />
+          <FullPath>BNSF_Vision_Color_Test.sql</FullPath>
+        </FileNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Miscellaneous" Type="3" Sorted="true">
+      <Items />
+    </LogicalFolder>
+  </Items>
+</SqlWorkbenchSqlProject>

@@ -1,0 +1,48 @@
+
+update P
+set MOD_DATE_TIME = GETDATE()
+	, MOD_USR_NAME = SYSTEM_USER
+	, SECOND_ID = t.EMPLOYEE_ALIAS
+--select *
+from dbo.EXM_EMPLOYEE_FEED_113020 t
+	inner join dbo.PERSONNEL p on p.EMPLOYEE_ID = t.EMPLOYEE_ID
+where t.EMPLOYEE_ALIAS <> p.SECOND_ID
+
+
+update P
+set MOD_DATE_TIME = GETDATE()
+	, MOD_USR_NAME = SYSTEM_USER
+	, SOCIAL_ID = t.SECOND_ID
+--select *
+from dbo.EXM_EMPLOYEE_FEED_113020 t
+	inner join dbo.PERSONNEL p on p.EMPLOYEE_ID = t.EMPLOYEE_ID
+where t.SECOND_ID <> p.SOCIAL_ID
+
+update P
+set MOD_DATE_TIME = GETDATE()
+	, MOD_USR_NAME = SYSTEM_USER
+	, GENDER = t.GENDER
+--select *
+from dbo.EXM_EMPLOYEE_FEED_113020 t
+	inner join dbo.PERSONNEL p on p.EMPLOYEE_ID = t.EMPLOYEE_ID
+where t.GENDER <> p.GENDER
+
+
+update P
+set MOD_DATE_TIME = GETDATE()
+	, MOD_USR_NAME = SYSTEM_USER
+	, ORG9_ID = t.ORG9_ID
+--select *
+from dbo.EXM_EMPLOYEE_FEED_113020 t
+	inner join dbo.PERSONNEL p on p.EMPLOYEE_ID = t.EMPLOYEE_ID
+where t.ORG9_ID <> p.ORG9_ID
+
+update P
+set MOD_DATE_TIME = GETDATE()
+	, MOD_USR_NAME = SYSTEM_USER
+	, ORG9_ID = t.ORG9_ID
+--select *
+from dbo.EXM_EMPLOYEE_FEED_113020 t
+	inner join dbo.HEARING p on p.EMPLOYEE_ID = t.EMPLOYEE_ID
+where t.ORG9_ID <> p.ORG9_ID
+

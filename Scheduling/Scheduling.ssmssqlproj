@@ -1,0 +1,112 @@
+<?xml version="1.0"?>
+<SqlWorkbenchSqlProject xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Name="Scheduling">
+  <Items>
+    <LogicalFolder Name="Connections" Type="2" Sorted="true">
+      <Items>
+        <ConnectionNode Name="MERCATOR\ALPHA:TPA\rfrain">
+          <Created>2018-11-19T09:59:12.706918-06:00</Created>
+          <Type>SQL</Type>
+          <Server>MERCATOR\ALPHA</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB>EXM_NAVISION</InitialDB>
+          <LoginTimeout>15</LoginTimeout>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Queries" Type="0" Sorted="true">
+      <Items>
+        <FileNode Name="OHS Deployment Summary_V2.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS Deployment Summary_V2.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_Active_Tech_List.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_Active_Tech_List.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_Hours_By_Period.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_Hours_By_Period.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_Schedule_Staffing.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_Schedule_Staffing.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Randi Scheduling Dashboard Report.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Randi Scheduling Dashboard Report.sql</FullPath>
+        </FileNode>
+        <FileNode Name="RPR_BACKLOG.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>RPR_BACKLOG.sql</FullPath>
+        </FileNode>
+        <FileNode Name="UNIT _Calendar_Details.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>UNIT _Calendar_Details.sql</FullPath>
+        </FileNode>
+        <FileNode Name="UNIT _Calendar_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>UNIT _Calendar_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="UNIT_Deployment_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>UNIT_Deployment_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Unit_Schedule_V2.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Unit_Schedule_V2.sql</FullPath>
+        </FileNode>
+        <FileNode Name="WO_COVID-19_Error_Report.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>WO_COVID-19_Error_Report.sql</FullPath>
+        </FileNode>
+        <FileNode Name="WO_COVID-19_Scheduling.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>WO_COVID-19_Scheduling.sql</FullPath>
+        </FileNode>
+        <FileNode Name="WO_Scheduling_Details.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>WO_Scheduling_Details.sql</FullPath>
+        </FileNode>
+        <FileNode Name="WO_Without_Test_2391.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>WO_Without_Test_2391.sql</FullPath>
+        </FileNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Miscellaneous" Type="3" Sorted="true">
+      <Items />
+    </LogicalFolder>
+  </Items>
+</SqlWorkbenchSqlProject>

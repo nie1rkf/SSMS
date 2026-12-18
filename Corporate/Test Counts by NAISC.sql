@@ -1,0 +1,228 @@
+IF OBJECT_ID('tempdb..#TBL_NAISC') IS NOT NULL
+    DROP TABLE #TBL_NAISC
+
+CREATE TABLE #TBL_NAISC
+(
+	CODE			VARCHAR(5)
+	, DESCRIPTION	VARCHAR(MAX)
+)
+
+IF OBJECT_ID('tempdb..#TBL_ORG2') IS NOT NULL
+    DROP TABLE #TBL_ORG2
+
+CREATE TABLE #TBL_ORG2
+(
+	ORG2_ID			VARCHAR(12) 
+	, ORG2_NAME		VARCHAR(30) 
+	, NAISC_Code	VARCHAR(40)
+	, CODE			VARCHAR(5)
+)
+
+IF OBJECT_ID('tempdb..#TBL_TEMP') IS NOT NULL
+    DROP TABLE #TBL_TEMP
+
+CREATE TABLE #TBL_TEMP
+(
+	TEST_CATEGORY	VARCHAR(20)
+	, ORG2_ID		VARCHAR(12)
+	, ORG9_ID		VARCHAR(12)
+	, CT			INT
+)
+
+INSERT INTO #TBL_NAISC
+	SELECT 11, 'Agriculture, Forestry, Fishing and Hunting'
+	UNION
+	SELECT 21, 'Mining, Quarrying, and Oil and Gas Extraction'
+	UNION
+	SELECT 22, 'Utilities'
+	UNION
+	SELECT 23, 'Construction'
+	UNION
+	SELECT 31, 'Manufacturing'
+	UNION
+	SELECT 32, 'Manufacturing'
+	UNION
+	SELECT 33, 'Manufacturing'
+	UNION
+	SELECT 42, 'Wholesale Trade'
+	UNION
+	SELECT 44, 'Retail Trade'
+	UNION
+	SELECT 45, 'Retail Trade'
+	UNION
+	SELECT 48, 'Transportation and Warehousing'
+	UNION
+	SELECT 49, 'Transportation and Warehousing'
+	UNION
+	SELECT 51, 'Information'
+	UNION
+	SELECT 52, 'Finance and Insurance'
+	UNION
+	SELECT 53, 'Real Estate and Rental and Leasing'
+	UNION
+	SELECT 54, 'Professional, Scientific, and Technical Services'
+	UNION
+	SELECT 55, 'Management of Companies and Enterprises'
+	UNION
+	SELECT 56, 'Administrative and Support and Waste Management and Remediation Services'
+	UNION
+	SELECT 61, 'Educational Services'
+	UNION
+	SELECT 62, 'Health Care and Social Assistance'
+	UNION
+	SELECT 71, 'Arts, Entertainment, and Recreation'
+	UNION
+	SELECT 72, 'Accommodation and Food Services'
+	UNION
+	SELECT 81, 'Other Services (except Public Administration)'
+	UNION
+	SELECT 92, 'Public Administration'
+
+INSERT INTO #TBL_ORG2
+	SELECT	No_
+			, [Name]
+			, NAISC_Code
+			, CASE WHEN NAISC_Code IS NOT NULL THEN LEFT(NAISC_Code, 2) END AS CODE
+	FROM EXAM_PROD.dbo.[Examinetics$Contact]
+	WHERE [Type] = 0
+		AND No_ NOT IN ('100000', '100001', '100007')
+
+INSERT INTO #TBL_TEMP
+	SELECT	TEST_CATEGORY
+			, ORG2_ID
+			, ORG9_ID
+			, CT
+	FROM
+	(	
+		SELECT	'BLOODSAMPLE' AS TEST_CATEGORY
+				, ORG2_ID
+				, ORG9_ID
+				, COUNT(*) AS CT
+		FROM dbo.BLOODSAMPLE
+		GROUP BY  ORG2_ID
+				, ORG9_ID
+
+		UNION ALL
+		SELECT	'CLEARANCE' AS TEST_CATEGORY
+				, ORG2_ID
+				, ORG9_ID
+				, COUNT(*) AS CT
+		FROM dbo.EXM_Clearance
+		GROUP BY  ORG2_ID
+				, ORG9_ID
+
+		UNION ALL
+		SELECT	'CVISIT' AS TEST_CATEGORY
+				, ORG2_ID
+				, ORG9_ID
+				, COUNT(*) AS CT
+		FROM dbo.CVISIT
+		GROUP BY  ORG2_ID
+				, ORG9_ID
+
+		UNION ALL
+		SELECT	'ECG' AS TEST_CATEGORY
+				, ORG2_ID
+				, ORG9_ID
+				, COUNT(*) AS CT
+		FROM dbo.ECG
+		GROUP BY  ORG2_ID
+				, ORG9_ID
+
+		UNION ALL
+		SELECT	'HEARING' AS TEST_CATEGORY
+				, ORG2_ID
+				, ORG9_ID
+				, COUNT(*) AS CT
+		FROM dbo.HEARING
+		GROUP BY  ORG2_ID
+				, ORG9_ID
+
+		UNION ALL
+		SELECT	'ILOX' AS TEST_CATEGORY
+				, ORG2_ID
+				, ORG9_ID
+				, COUNT(*) AS CT
+		FROM dbo.ILOX
+		GROUP BY  ORG2_ID
+				, ORG9_ID
+
+		UNION ALL
+		SELECT	'QUESTIONNAIRE' AS TEST_CATEGORY
+				, ORG2_ID
+				, ORG9_ID
+				, COUNT(*) AS CT
+		FROM dbo.QUESTIONNAIRE
+		GROUP BY  ORG2_ID
+				, ORG9_ID
+
+		UNION ALL
+		SELECT	'RESPFIT' AS TEST_CATEGORY
+				, ORG2_ID
+				, ORG9_ID
+				, COUNT(*) AS CT
+		FROM dbo.RESPFIT
+		GROUP BY  ORG2_ID
+				, ORG9_ID
+
+		UNION ALL
+		SELECT	'SPIROMETRY' AS TEST_CATEGORY
+				, ORG2_ID
+				, ORG9_ID
+				, COUNT(*) AS CT
+		FROM dbo.SPIROMETRY
+		GROUP BY  ORG2_ID
+				, ORG9_ID
+
+		UNION ALL
+		SELECT	'URINESAMPLE' AS TEST_CATEGORY
+				, ORG2_ID
+				, ORG9_ID
+				, COUNT(*) AS CT
+		FROM dbo.URINESAMPLE
+		GROUP BY  ORG2_ID
+				, ORG9_ID
+
+		UNION ALL
+		SELECT	'VISION' AS TEST_CATEGORY
+				, ORG2_ID
+				, ORG9_ID
+				, COUNT(*) AS CT
+		FROM dbo.VISION
+		GROUP BY  ORG2_ID
+				, ORG9_ID
+
+		UNION ALL
+		SELECT	'XRAY' AS TEST_CATEGORY
+				, ORG2_ID
+				, ORG9_ID
+				, COUNT(*) AS CT
+		FROM dbo.XRAY
+		GROUP BY  ORG2_ID
+				, ORG9_ID
+	) X
+	WHERE ORG2_ID NOT IN ('100000', '100001', '100007')
+
+SELECT	T.TEST_CATEGORY
+		, O.DESCRIPTION AS NAISC
+		, SUM(T.CT)			AS CT
+FROM #TBL_TEMP T
+	INNER JOIN
+		(
+			SELECT	ORG2_ID
+					, CASE WHEN DESCRIPTION IS NULL
+							THEN 'Not Assigned' 
+							ELSE DESCRIPTION END AS DESCRIPTION
+			FROM #TBL_ORG2 O2
+				LEFT OUTER JOIN #TBL_NAISC N2 ON N2.CODE = O2.CODE
+		) O ON O.ORG2_ID = T.ORG2_ID
+GROUP BY O.DESCRIPTION
+		, T.TEST_CATEGORY
+ORDER BY T.TEST_CATEGORY
+		, O.DESCRIPTION
+
+SELECT	T.TEST_CATEGORY
+		, SUM(T.CT)			AS CT
+FROM #TBL_TEMP T
+GROUP BY T.TEST_CATEGORY
+ORDER BY TEST_CATEGORY

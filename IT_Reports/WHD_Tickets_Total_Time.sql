@@ -1,0 +1,248 @@
+
+DECLARE @PARM_START	DATETIME
+DECLARE @PARM_STOP	DATETIME
+DECLARE @PARM_GROUP	INT
+DECLARE @PARM_TECH	INT
+
+SET @PARM_START = '10/1/2017'
+SET @PARM_STOP	= '10/7/2017'
+SET @PARM_GROUP = 2
+SET @PARM_TECH	= 16
+
+-------------------------------------------------------------------------------------------------------------------------
+-- WHD6
+-------------------------------------------------------------------------------------------------------------------------
+IF OBJECT_ID('tempdb..#TBL_DATES') IS NOT NULL
+	DROP TABLE #TBL_DATES
+
+CREATE TABLE #TBL_DATES
+(
+	TECH_ID			INT
+	, LAST_NAME		VARCHAR(30)
+	, FIRST_NAME	VARCHAR(30)
+	, DTE			DATETIME
+)
+
+IF OBJECT_ID('tempdb..#TBL_TEMP') IS NOT NULL
+	DROP TABLE #TBL_TEMP
+
+CREATE TABLE #TBL_TEMP
+(
+	TECH_ID			INT
+	, DTE			DATETIME
+	, [Start]		INT
+	, [Open]		INT
+	, [Stalled]		INT
+	, [Review]		INT
+	, [Cancelled]	INT
+	, [Resolved]	INT
+	, [Closed]		INT
+)
+
+IF OBJECT_ID('tempdb..#TBL_BILLING') IS NOT NULL
+	DROP TABLE #TBL_BILLING
+
+CREATE TABLE #TBL_BILLING
+(
+	TECH_ID			INT
+	, DTE			DATETIME
+	, BILL_MINUTES	INT
+)
+
+IF OBJECT_ID('tempdb..#TBL_FINAL') IS NOT NULL
+	DROP TABLE #TBL_FINAL
+
+CREATE TABLE #TBL_FINAL
+(
+	TECH_ID			INT
+	, LAST_NAME		VARCHAR(30)
+	, FIRST_NAME	VARCHAR(30)
+	, DTE			DATETIME
+	, [Start]		INT
+	, [Open]		INT
+	, [Stalled]		INT
+	, [Review]		INT
+	, [Cancelled]	INT
+	, [Resolved]	INT
+	, [Closed]		INT
+	, [Balance]		INT
+	, BILL_HRS		DEC(10,2)
+)
+
+;WITH CTE
+AS
+(
+	SELECT	CLIENT_ID AS TECH_ID
+			, FIRST_NAME
+			, LAST_NAME
+			, CONVERT(DATETIME, @PARM_START) AS DTE
+	FROM dbo.TECH T
+	WHERE T.CLIENT_ID IN (@PARM_TECH)
+
+	UNION ALL
+	SELECT	TECH_ID
+			, FIRST_NAME
+			, LAST_NAME
+			, CONVERT(DATETIME, DATEADD(d, 1, DTE)) AS DTE
+	FROM CTE
+    WHERE DTE < @PARM_STOP
+) 
+
+INSERT INTO #TBL_DATES
+	SELECT	TECH_ID
+			, FIRST_NAME
+			, LAST_NAME
+			, DTE
+	FROM CTE
+
+--SELECT * FROM #TBL_DATES
+
+ INSERT INTO #TBL_TEMP
+	SELECT	TECH_ID
+			, DTE
+			, COALESCE(SUM([Start]), 0)			AS [Start]
+			, COALESCE(SUM([Open]), 0)			AS [Open]
+			, COALESCE(SUM([Stalled]), 0)		AS [Stalled]		
+			, COALESCE(SUM([Review]), 0)		AS [Review]
+			, COALESCE(SUM([Cancelled]), 0)		AS [Cancelled]
+			, COALESCE(SUM([Resolved]), 0)		AS [Resolved]	
+			, COALESCE(SUM([Closed]), 0)		AS [Closed]		
+	FROM
+	(
+		SELECT	TECH_ID
+				, DTE
+				, STATUS_NAME
+				, COUNT(JOB_TICKET_ID) AS TICKET_CT
+		FROM
+		(
+			-- Insert any tickets that were OPENED before the Date Range and currently not CLOSED or RESOLVED
+			SELECT 	JT.ASSIGNED_TECH_ID	AS TECH_ID
+					, @PARM_START		AS DTE
+					, 'Start'			AS STATUS_NAME
+					, JT.JOB_TICKET_ID	AS JOB_TICKET_ID
+			FROM dbo.JOB_TICKET JT
+				INNER JOIN dbo.STATUS_TYPE S ON S.STATUS_TYPE_ID = JT.STATUS_TYPE_ID
+				INNER JOIN 
+					(
+						SELECT	DISTINCT TECH_ID
+						FROM #TBL_DATES
+					) D ON D.TECH_ID = JT.ASSIGNED_TECH_ID
+			WHERE ((CONVERT(DATE, JT.REPORT_DATE) < @PARM_START AND S.STATUS_TYPE_NAME IN ('Open', 'Stalled', 'Review'))
+				OR (CONVERT(DATE, JT.REPORT_DATE) < @PARM_START 
+					AND CONVERT(DATE, JT.LAST_UPDATED) BETWEEN @PARM_START AND @PARM_STOP 
+					AND S.STATUS_TYPE_NAME IN ('Closed', 'Cancelled', 'Resolved')))
+				AND JT.DELETED = 0
+
+			-- Insert any tickets that where OPENED within the Date Range, more matter what the current status is
+			UNION ALL
+			SELECT 	JT.ASSIGNED_TECH_ID					AS TECH_ID
+					, CONVERT(DATE, JT.REPORT_DATE)		AS DTE
+					, 'Open'							AS STATUS_NAME
+					, JT.JOB_TICKET_ID					AS JOB_TICKET_ID
+			FROM dbo.JOB_TICKET JT
+				INNER JOIN dbo.STATUS_TYPE S ON S.STATUS_TYPE_ID = JT.STATUS_TYPE_ID
+				INNER JOIN 
+					(
+						SELECT	DISTINCT TECH_ID
+						FROM #TBL_DATES
+					) D ON D.TECH_ID = JT.ASSIGNED_TECH_ID
+			WHERE CONVERT(DATE, JT.REPORT_DATE) BETWEEN @PARM_START AND @PARM_STOP
+				AND JT.STATUS_TYPE_ID IN (SELECT STATUS_TYPE_ID FROM dbo.STATUS_TYPE WHERE DELETED = 0)
+				AND JT.DELETED = 0
+
+		-- Insert all tickets opened during the Date Range but are not currently OPENED, showing the current status
+			UNION ALL
+			SELECT 	JT.ASSIGNED_TECH_ID					AS TECH_ID
+					, CONVERT(DATE, JT.LAST_UPDATED)	AS DTE
+					, S.STATUS_TYPE_NAME				AS STATUS_NAME
+					, JT.JOB_TICKET_ID					AS JOB_TICKET_ID
+			FROM dbo.JOB_TICKET JT
+				INNER JOIN dbo.STATUS_TYPE S ON S.STATUS_TYPE_ID = JT.STATUS_TYPE_ID
+			WHERE CONVERT(DATE, JT.LAST_UPDATED) BETWEEN @PARM_START AND @PARM_STOP
+				AND S.STATUS_TYPE_NAME <> 'Open'
+				AND JT.DELETED = 0
+		) T
+		GROUP BY TECH_ID
+				 , DTE
+				 , STATUS_NAME
+	) A
+		PIVOT
+		(
+			SUM(TICKET_CT) FOR STATUS_NAME IN ([Start], [Open], [Stalled], [Review], [Cancelled], [Resolved], [Closed])
+		) P
+	GROUP BY TECH_ID
+			, DTE	
+
+--SELECT * FROM #TBL_TEMP WHERE TECH_ID = 16
+
+INSERT INTO #TBL_BILLING
+	SELECT 	TN.TECHNICIAN_ID AS TECH_ID
+			, CONVERT(DATE, TN.TECH_NOTE_DATE) AS DTE
+			, SUM(TN.BILLING_MINUTES) AS BILL_MINUTES
+	FROM dbo.TECH_NOTE TN
+		INNER JOIN
+			(
+				SELECT	DISTINCT TECH_ID
+				FROM #TBL_DATES
+			) D ON D.TECH_ID = TN.TECHNICIAN_ID
+	WHERE CONVERT(DATE, TN.TECH_NOTE_DATE) BETWEEN @PARM_START AND @PARM_STOP
+	GROUP BY TN.TECHNICIAN_ID
+			, CONVERT(DATE, TN.TECH_NOTE_DATE)
+
+--SELECT * FROM #TBL_BILLING -- WHERE TECH_ID = 11
+
+INSERT INTO #TBL_FINAL
+	SELECT	D.TECH_ID
+			, D.FIRST_NAME
+			, D.LAST_NAME
+			, D.DTE
+			, COALESCE(T.[Start], 0)		AS [Start]	 
+			, COALESCE(T.[Open], 0)			AS [Open]	 
+			, COALESCE(T.[Stalled], 0)		AS [Stalled]	 
+			, COALESCE(T.[Review], 0)		AS [Review]	 
+			, COALESCE(T.[Cancelled], 0)	AS [Cancelled] 
+			, COALESCE(T.[Resolved], 0)		AS [Resolved]	 
+			, COALESCE(T.[Closed], 0)		AS [Closed]
+			, 0								AS [Balance]
+			, COALESCE(CONVERT(DEC(10,2), ROUND((B.BILL_MINUTES * 1.0) / 60, 2)), 0) AS BILL_HRS
+	FROM #TBL_DATES D
+		LEFT OUTER JOIN #TBL_TEMP T ON T.TECH_ID = D.TECH_ID
+									AND T.DTE = D.DTE
+		LEFT OUTER JOIN #TBL_BILLING B ON B.TECH_ID = D.TECH_ID
+									AND B.DTE = D.DTE
+
+;WITH CTE
+AS
+(						
+	SELECT	TECH_ID
+			, DTE
+			, [Start]
+			, [Start] + [Open] - ([Cancelled] + [Resolved] + [Closed]) AS CALC_Balance
+	FROM #TBL_FINAL 
+	WHERE DTE = @PARM_START
+
+	UNION ALL
+	SELECT	T.TECH_ID
+			, T.DTE
+			, CTE.CALC_Balance AS [Start]
+			, T.[Start] + T.[Open] - (T.[Cancelled] + T.[Resolved] + T.[Closed]) + CTE.CALC_Balance AS CALC_Balance
+	FROM CTE
+		INNER JOIN #TBL_FINAL T ON T.TECH_ID = CTE.TECH_ID
+							AND T.DTE = DATEADD(DAY, 1, CTE.DTE)
+)
+
+--SELECT * FROM CTE
+
+UPDATE T
+SET T.[Start]		= CTE.[Start]
+	, T.[Balance]	= CTE.CALC_Balance
+FROM #TBL_FINAL T
+	INNER JOIN CTE ON CTE.TECH_ID = T.TECH_ID
+					AND CTE.DTE = T.DTE
+
+SELECT * 
+FROM #TBL_FINAL
+--WHERE TECH_ID = 16
+ORDER BY LAST_NAME
+		, FIRST_NAME
+		, DTE

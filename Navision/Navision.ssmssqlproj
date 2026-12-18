@@ -1,0 +1,502 @@
+<?xml version="1.0"?>
+<SqlWorkbenchSqlProject xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Name="Navision">
+  <Items>
+    <LogicalFolder Name="Connections" Type="2" Sorted="true">
+      <Items>
+        <ConnectionNode Name="FRAMAURO\DELTA:TPA\rfrain">
+          <Created>2023-07-17T13:14:03.7125951-05:00</Created>
+          <Type>SQL</Type>
+          <Server>FRAMAURO\DELTA</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB />
+          <LoginTimeout>30</LoginTimeout>
+          <TrustServerCertificate>False</TrustServerCertificate>
+          <EncryptionOption>True</EncryptionOption>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+        <ConnectionNode Name="MERCATOR\ALPHA:TPA\rfrain">
+          <Created>2014-05-06T14:16:26.8070475-05:00</Created>
+          <Type>SQL</Type>
+          <Server>MERCATOR\ALPHA</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB />
+          <LoginTimeout>15</LoginTimeout>
+          <TrustServerCertificate>False</TrustServerCertificate>
+          <EncryptionOption>True</EncryptionOption>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+        <ConnectionNode Name="VESCONTE\TANGO:TPA\rfrain">
+          <Created>2016-11-21T10:29:44.544025-06:00</Created>
+          <Type>SQL</Type>
+          <Server>VESCONTE\TANGO</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB />
+          <LoginTimeout>15</LoginTimeout>
+          <TrustServerCertificate>False</TrustServerCertificate>
+          <EncryptionOption>True</EncryptionOption>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Queries" Type="0" Sorted="true">
+      <Items>
+        <FileNode Name="AA_3rd_Party_Corporate_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>AA_3rd_Party_Corporate_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="AA_Cintas_Corporate_Summary..sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>AA_Cintas_Corporate_Summary..sql</FullPath>
+        </FileNode>
+        <FileNode Name="AA_Client_Variance.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>AA_Client_Variance.sql</FullPath>
+        </FileNode>
+        <FileNode Name="AA_Corporate_Not_Tested_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>AA_Corporate_Not_Tested_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="AA_Corporate_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>AA_Corporate_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Automated Process For Operations Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Automated Process For Operations Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Automated Process For Operations.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Automated Process For Operations.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Automated Process For Operations_V2.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Automated Process For Operations_V2.sql</FullPath>
+        </FileNode>
+        <FileNode Name="CINTAS_Corporate_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>CINTAS_Corporate_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="CLIENT_Locations.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>CLIENT_Locations.sql</FullPath>
+        </FileNode>
+        <FileNode Name="2017_NAICS_Testing.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>2017_NAICS_Testing.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Client_Program_Summary V2.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Client_Program_Summary V2.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Client_Program_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Client_Program_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="CSC_Backlog_Detail.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>CSC_Backlog_Detail.sql</FullPath>
+        </FileNode>
+        <FileNode Name="CSC_New_vs_Repeat_Clearance.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>CSC_New_vs_Repeat_Clearance.sql</FullPath>
+        </FileNode>
+        <FileNode Name="CUST_Instructions.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>CUST_Instructions.sql</FullPath>
+        </FileNode>
+        <FileNode Name="DCP_Mailing_Dates.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>DCP_Mailing_Dates.sql</FullPath>
+        </FileNode>
+        <FileNode Name="FINANCE_WONotReportServStatus.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>FINANCE_WONotReportServStatus.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Lost_Business_Forms.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Lost_Business_Forms.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Lost_Customer_Data_Request_SOLA.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Lost_Customer_Data_Request_SOLA.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MAP_WO_Locations_By_NAISC.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MAP_WO_Locations_By_NAISC.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MGMT_Open_WOs.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MGMT_Open_WOs.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Client Engagment_Scheduling.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Client Engagment_Scheduling.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MKTG_Client_Site_Contacts.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MKTG_Client_Site_Contacts.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MKTG_CSC_Scheduling_Email.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MKTG_CSC_Scheduling_Email.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OTG_CSC_Scheduling_Email.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OTG_CSC_Scheduling_Email.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MKTG_CustomerZips not Matching ZipCode table.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MKTG_CustomerZips not Matching ZipCode table.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MKTG_Map_Facility_Locations.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MKTG_Map_Facility_Locations.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MKTG_Map_Facility_Locations_Data_Dump.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MKTG_Map_Facility_Locations_Data_Dump.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Melinda NAICS_Detail.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>C:\Users\rfrain\Documents\SQL Server Management Studio\Projects\SSMS\FINANCE\Melinda NAICS_Detail.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MKTG_NAICS_Detail.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MKTG_NAICS_Detail.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MKTG_NAICS_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MKTG_NAICS_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MKTG_New_Customer_Tracking.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MKTG_New_Customer_Tracking.sql</FullPath>
+        </FileNode>
+        <FileNode Name="MKTG_Resp_Email_Campaign.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>MKTG_Resp_Email_Campaign.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS Deployment Details.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS Deployment Details.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS Deployment Planning Report_AE_Only.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS Deployment Planning Report_AE_Only.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS Deployment Planning Report_NEW.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS Deployment Planning Report_NEW.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS Deployment Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS Deployment Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS Exception Approval Details.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS Exception Approval Details.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS Exception Approval Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS Exception Approval Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS Expense Voucher.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS Expense Voucher.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS Skills Inventory.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS Skills Inventory.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS with no Region Assigned.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS with no Region Assigned.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_Deployment_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_Deployment_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_Per_Diem_Deployment_NEW.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_Per_Diem_Deployment_NEW.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_PerDiem_Comparison.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_PerDiem_Comparison.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_PerDiem_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_PerDiem_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_Schedule.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_Schedule.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_TimeCard.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_TimeCard.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_TimeCard_PROTOTYPE.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_TimeCard_PROTOTYPE.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_Travel.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_Travel.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_Travel_Detail_RECURSIVE.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_Travel_Detail_RECURSIVE.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_Travel_Details.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_Travel_Details.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_Travel_NEW.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_Travel_NEW.sql</FullPath>
+        </FileNode>
+        <FileNode Name="OHS_WO_Exception_Details.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>OHS_WO_Exception_Details.sql</FullPath>
+        </FileNode>
+        <FileNode Name="PROD_Audio_Production_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>PROD_Audio_Production_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="PROD_CorporateReview.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>PROD_CorporateReview.sql</FullPath>
+        </FileNode>
+        <FileNode Name="PROD_Railroad.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>PROD_Railroad.sql</FullPath>
+        </FileNode>
+        <FileNode Name="PROD_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>PROD_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="PROD_Top_CSC.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>PROD_Top_CSC.sql</FullPath>
+        </FileNode>
+        <FileNode Name="PROD_Top_Customers.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>PROD_Top_Customers.sql</FullPath>
+        </FileNode>
+        <FileNode Name="RESOURCE_Calendar_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>RESOURCE_Calendar_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="SALUX_Pricing_Summary.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>SALUX_Pricing_Summary.sql</FullPath>
+        </FileNode>
+        <FileNode Name="SQLQuery1.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>SQLQuery1.sql</FullPath>
+        </FileNode>
+        <FileNode Name="UNIT_Mileage.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>UNIT_Mileage.sql</FullPath>
+        </FileNode>
+        <FileNode Name="UNIT_Productivity_v2.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>UNIT_Productivity_v2.sql</FullPath>
+        </FileNode>
+        <FileNode Name="UNIT_Productivity_v3.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>C:\Users\rfrain\Documents\SQL Server Management Studio\Projects\SSMS\FINANCE\UNIT_Productivity_v3.sql</FullPath>
+        </FileNode>
+        <FileNode Name="UNIT_Productivity_V3 (Without DIME, With OHS).sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>UNIT_Productivity_V3 (Without DIME, With OHS).sql</FullPath>
+        </FileNode>
+        <FileNode Name="Unit_Schedule.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Unit_Schedule.sql</FullPath>
+        </FileNode>
+        <FileNode Name="UNIT_WorkOrders.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>UNIT_WorkOrders.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Vulcan Billing Report.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Vulcan Billing Report.sql</FullPath>
+        </FileNode>
+        <FileNode Name="WO_MakeUp_Days.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>WO_MakeUp_Days.sql</FullPath>
+        </FileNode>
+        <FileNode Name="WO_NotReportServStatus.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>WO_NotReportServStatus.sql</FullPath>
+        </FileNode>
+        <FileNode Name="WO_NotReportServStatus_PowerBI.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:FRAMAURO\DELTA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>FRAMAURO\DELTA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>WO_NotReportServStatus_PowerBI.sql</FullPath>
+        </FileNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Miscellaneous" Type="3" Sorted="true">
+      <Items />
+    </LogicalFolder>
+  </Items>
+</SqlWorkbenchSqlProject>

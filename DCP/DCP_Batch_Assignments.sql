@@ -1,0 +1,1000 @@
+DECLARE @PARM_Source_Type	VARCHAR(20)
+
+SET @PARM_Source_Type = 'UNIT'
+
+/*
+
+-- XM_Batch_Summary
+DECLARE @TBL_1 TABLE
+(
+	PK								INT
+	, Date_Received_DCP				DATETIME
+	, Source_Type					VARCHAR(20)
+	, WO_CT							INT
+	, BATCH_CT						INT
+	, Hearing_Total_Participants	INT
+	, Hearing_Tests_Expected		INT
+	, MMP_Total_Participants		INT
+	, MMP_Expected_Tests			INT
+)
+
+DECLARE @TBL_2 TABLE
+(
+	PK								INT
+	, Date_Received_DCP				DATETIME
+	, Source_Type					VARCHAR(20)
+	, WO_CT							INT
+	, BATCH_CT						INT
+	, Hearing_Total_Participants	INT
+	, Hearing_Tests_Expected		INT
+	, MMP_Total_Participants		INT
+	, MMP_Expected_Tests			INT
+)
+
+
+
+INSERT INTO @TBL_1
+	SELECT	NULL AS PK
+			, Date_Received_DCP
+			, Source_Type
+			, COUNT(DISTINCT WO_No) AS WO_CT
+			, COUNT(BATCH_ID) AS BATCH_CT
+			, SUM(Hearing_Total_Participants) AS Hearing_Total_Participants
+			, SUM(MMP_Total_Participants) AS MMP_Total_Participants
+			, SUM(Hearing_Tests_Expected) AS Hearing_Tests_Expected
+			, SUM(MMP_Expected_Tests) AS MMP_Expected_Tests
+	FROM
+	(
+		SELECT	CONVERT(DATETIME, CONVERT(VARCHAR(10), B.Date_Received_DCP, 101)) AS Date_Received_DCP
+				, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No
+				, B.Source_Type
+				, B.BATCH_ID
+				, B.Source_Detail
+				, COALESCE(B.Hearing_Total_Participants, 0) AS Hearing_Total_Participants
+				, COALESCE(B.MMP_Total_Participants, 0) AS MMP_Total_Participants
+				, COALESCE(B.MMP_Total_Participants, B.Hearing_Total_Participants, 0) AS Total_Participants  -- Per Linda
+				, COALESCE(Hearing_Tests_Expected, 0 ) AS Hearing_Tests_Expected
+				, COALESCE(Blood_Sample_Tests_Expected, 0 ) + COALESCE(Clinic_Visit_Tests_Expected, 0 )		+ COALESCE(ECG_Tests_Expected, 0 ) +
+					COALESCE(ILOX_Tests_Expected, 0 )		+ COALESCE(Questionnaire_Tests_Expected, 0 )	+ COALESCE(RespFit_Tests_Expected, 0 ) +
+					COALESCE(Spirometry_Tests_Expected, 0 ) + COALESCE(Urine_Sample_Tests_Expected, 0 )		+ COALESCE(Vision_Tests_Expected, 0 ) +
+					COALESCE(XRay_Tests_Expected, 0 )		+ COALESCE(Resp_Clearance_Tests_Expected, 0 )	+ COALESCE(Other_Clearance_Tests_Expected, 0 ) AS MMP_Expected_Tests
+		FROM dbo.BATCH B
+		WHERE Date_Received_DCP IS NOT NULL
+			AND Name_Owner IS NULL
+			AND Start > '1/1/2014'
+			AND B.Source_Type IN (@PARM_Source_Type)
+	) T
+	GROUP BY T.Date_Received_DCP
+			, T.Source_Type
+
+-- Update PK for @TBL_1
+;WITH T
+	AS 
+	(
+		SELECT	PK
+				, ROW_NUMBER() OVER (ORDER BY Date_Received_DCP) AS ROWNO
+		FROM @TBL_1
+	)
+UPDATE T
+SET PK = ROWNO
+
+--SELECT * FROM @TBL_1
+
+INSERT INTO @TBL_2
+	SELECT	PK							
+			, Date_Received_DCP			
+			, Source_Type				
+			, WO_CT						
+			, BATCH_CT					
+			, Hearing_Total_Participants
+			, Hearing_Tests_Expected	
+			, MMP_Total_Participants	
+			, MMP_Expected_Tests
+	FROM @TBL_1		
+	WHERE PK NOT IN (SELECT TOP 50 PERCENT PK FROM @TBL_1 ORDER BY PK)
+
+-- Update PK for @TBL_2
+;WITH T
+	AS 
+	(
+		SELECT	PK
+				, ROW_NUMBER() OVER (ORDER BY PK) AS ROWNO
+		FROM @TBL_2
+	) 
+UPDATE T
+SET PK = ROWNO
+
+--SELECT * FROM @TBL_2
+
+	SELECT	T1.PK							AS PK_1							
+			, T1.Date_Received_DCP			AS Date_Received_DCP_1		
+			, T1.Source_Type				AS Source_Type_1		
+			, T1.WO_CT						AS WO_CT_1				
+			, T1.BATCH_CT					AS BATCH_CT_1
+			, T1.Hearing_Total_Participants	AS Hearing_Total_Participants_1
+			, T1.Hearing_Tests_Expected		AS Hearing_Tests_Expected_1
+			, T1.MMP_Total_Participants		AS MMP_Total_Participants_1
+			, T1.MMP_Expected_Tests			AS MMP_Expected_Tests_1
+			, T2.PK							AS PK_2		
+			, T2.Date_Received_DCP			AS Date_Received_DCP_2
+			, T2.Source_Type				AS Source_Type_2	
+			, T2.WO_CT						AS WO_CT_2			
+			, T2.BATCH_CT					AS BATCH_CT_2
+			, T2.Hearing_Total_Participants	AS Hearing_Total_Participants_2
+			, T2.Hearing_Tests_Expected		AS Hearing_Tests_Expected_2
+			, T2.MMP_Total_Participants		AS MMP_Total_Participants_2
+			, T2.MMP_Expected_Tests			AS MMP_Expected_Tests_2
+
+	FROM @TBL_1 T1
+		LEFT OUTER JOIN @TBL_2 T2 ON T1.PK = T2.PK 
+	WHERE T1.PK IN (SELECT TOP 50 PERCENT PK FROM @TBL_1 ORDER BY PK)
+ORDER BY T1.PK
+*/
+--------------------------------------------------------------------------------------------------------------------------
+/*
+-- XM_Batch_Detail
+DECLARE @TBL_1 TABLE
+(
+	PK								INT
+	, Date_Received_DCP				DATETIME
+	, WO_No							VARCHAR(20)
+	, BATCH_ID						VARCHAR(20)
+	, Source_Type					VARCHAR(20)
+	, Hearing_Total_Participants	INT
+	, Hearing_Tests_Expected		INT
+	, MMP_Total_Participants		INT
+	, MMP_Expected_Tests			INT
+	, MAILED						VARCHAR(20)
+)
+
+DECLARE @TBL_2 TABLE
+(
+	PK								INT
+	, Date_Received_DCP				DATETIME
+	, WO_No							VARCHAR(20)
+	, BATCH_ID						VARCHAR(20)
+	, Source_Type					VARCHAR(20)
+	, Hearing_Total_Participants	INT
+	, Hearing_Tests_Expected		INT
+	, MMP_Total_Participants		INT
+	, MMP_Expected_Tests			INT
+	, MAILED						VARCHAR(20)
+)
+
+INSERT INTO @TBL_1
+	SELECT	NULL AS PK
+			, CONVERT(DATETIME, CONVERT(VARCHAR(10), B.Date_Received_DCP, 101)) AS Date_Received_DCP
+			, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No
+			, B.BATCH_ID
+			, B.Source_Type
+			, COALESCE(B.Hearing_Total_Participants, 0) AS Hearing_Total_Participants
+			, COALESCE(Hearing_Tests_Expected, 0 ) AS Hearing_Tests_Expected
+			, COALESCE(B.MMP_Total_Participants, 0) AS MMP_Total_Participants
+			, COALESCE(Blood_Sample_Tests_Expected, 0 ) + COALESCE(Clinic_Visit_Tests_Expected, 0 )		+ COALESCE(ECG_Tests_Expected, 0 ) +
+				COALESCE(ILOX_Tests_Expected, 0 )		+ COALESCE(Questionnaire_Tests_Expected, 0 )	+ COALESCE(RespFit_Tests_Expected, 0 ) +
+				COALESCE(Spirometry_Tests_Expected, 0 ) + COALESCE(Urine_Sample_Tests_Expected, 0 )		+ COALESCE(Vision_Tests_Expected, 0 ) +
+				COALESCE(XRay_Tests_Expected, 0 )		+ COALESCE(Resp_Clearance_Tests_Expected, 0 )	+ COALESCE(Other_Clearance_Tests_Expected, 0 ) AS MMP_Expected_Tests
+			, NULL AS MAILED
+	FROM dbo.BATCH B
+	WHERE Date_Received_DCP IS NOT NULL
+		AND Name_Owner IS NULL
+		AND Start > '1/1/2014'
+		AND B.Source_Type IN (@PARM_Source_Type)
+
+-- Update PK for @TBL_1
+;WITH T
+	AS 
+	(
+		SELECT	PK
+				, ROW_NUMBER() OVER (ORDER BY Date_Received_DCP) AS ROWNO
+		FROM @TBL_1
+	)
+UPDATE T
+SET PK = ROWNO
+
+--SELECT * FROM @TBL_1 ORDER BY PK
+
+DECLARE @TBL_EMPLOYEES TABLE 
+(
+	EMPLOYEE_ID	VARCHAR(25)
+	, TABLE_REF	VARCHAR(128)
+	, BATCH_ID	VARCHAR(20)
+	, EVENT_ID	VARCHAR(20)
+	, MAIL_DATE	DATETIME
+)
+
+INSERT INTO @TBL_EMPLOYEES
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Hearing'		AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.HEARING T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'Hearing'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'CVisit'		AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.CVISIT T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'CVisit'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Blood'	AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.BLOODSAMPLE T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'BloodSample'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Urine'	AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.URINESAMPLE T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'UrineSample'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Spiro'	AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.SPIROMETRY T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'Spirometry'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Vision'		AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.VISION T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'Vision'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'ECG'			AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.ECG T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'ECG'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'ILOX'			AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.ILOX T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'ILOX'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'XRay'			AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.XRAY T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'XRay'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'RespFit'		AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.RESPFIT T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'RespFit'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Clear'	AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.EXM_Clearance T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF LIKE '%Clearance'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Questionnaire'	AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.QUESTIONNAIRE T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'Questionnaire'
+
+--SELECT * FROM @TBL_EMPLOYEES
+
+DECLARE @TBL_BATCHES TABLE
+(
+	EVENT_ID	VARCHAR(20)
+	, BATCH_ID	VARCHAR(20)	
+	, TABLE_REF	VARCHAR(128)	
+	, MAIL_DATE	DATETIME
+)
+
+INSERT INTO @TBL_BATCHES
+	SELECT	EVENT_ID
+			, BATCH_ID		
+			, TABLE_REF		
+			, NULL AS MAIL_DATE
+	FROM
+	(
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'Hearing' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(T.Hearing_Tests_Expected, 0) > 0
+			AND B.Hearing_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'CVisit' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(Clinic_Visit_Tests_Expected, 0) > 0
+			AND B.Clinic_Visit_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'Blood' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(Blood_Sample_Tests_Expected, 0) > 0
+			AND B.Blood_Sample_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'Urine' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(Urine_Sample_Tests_Expected, 0) > 0
+			AND B.Urine_Sample_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'Spiro' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(Spirometry_Tests_Expected, 0) > 0
+			AND B.Spirometry_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'Vision' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(Vision_Tests_Expected, 0) > 0
+			AND B.Vision_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'ECG' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(ECG_Tests_Expected, 0) > 0
+			AND B.ECG_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'ILOX' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(ILOX_Tests_Expected, 0) > 0
+			AND B.ILOX_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'XRay' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(XRay_Tests_Expected, 0) > 0
+			AND B.XRay_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'RespFit' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(RespFit_Tests_Expected, 0) > 0
+			AND B.RespFit_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'Questionnaire' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(Questionnaire_Tests_Expected, 0) > 0
+			AND B.Questionnaire_Date_QC_Completed IS NULL
+	) T
+
+--SELECT * FROM @TBL_BATCHES
+
+DECLARE @TBL_QC TABLE
+(
+	EVENT_ID		VARCHAR(20)
+	, BATCH_ID		VARCHAR(20)
+	, TABLE_REF		VARCHAR(128)
+	, MAIL_DATE		DATETIME
+)
+
+DECLARE @TBL_QC_PARTIAL TABLE
+(
+	EVENT_ID		VARCHAR(20)
+	, BATCH_ID		VARCHAR(20)
+	, MAIL_DATE		DATETIME
+)
+
+DECLARE @TBL_QC_FINAL TABLE
+(
+	EVENT_ID		VARCHAR(20)
+	, BATCH_ID		VARCHAR(20)
+	, MAIL_DATE		DATETIME
+	, MAIL_PARTIAL	INT
+)
+
+INSERT INTO @TBL_QC 
+	SELECT	EVENT_ID		 
+			, BATCH_ID		
+			, TABLE_REF		
+			, MAX(MAIL_DATE) AS MAIL_DATE
+	FROM @TBL_EMPLOYEES
+	WHERE MAIL_DATE IS NOT NULL
+	GROUP BY EVENT_ID		 
+			, BATCH_ID		
+			, TABLE_REF
+	
+	UNION ALL
+	SELECT	DISTINCT EVENT_ID		 
+			, BATCH_ID		
+			, TABLE_REF		
+			, MAIL_DATE
+	FROM @TBL_EMPLOYEES
+	WHERE MAIL_DATE IS NULL
+
+	UNION
+	SELECT	EVENT_ID		 
+			, BATCH_ID		
+			, TABLE_REF		
+			, MAIL_DATE
+	FROM @TBL_BATCHES
+
+INSERT INTO @TBL_QC_FINAL
+	SELECT	EVENT_ID
+			, BATCH_ID
+			, MAIL_DATE
+			, NULL AS MAIL_PARTIAL
+	FROM
+	(
+		SELECT	DISTINCT EVENT_ID
+				, BATCH_ID
+				, MAX(MAIL_DATE) AS MAIL_DATE
+		FROM @TBL_QC T
+		WHERE MAIL_DATE IS NOT NULL
+		GROUP BY EVENT_ID
+				, BATCH_ID
+	) F
+
+--SELECT * FROM @TBL_QC_FINAL WHERE EVENT_ID = @PARM_EVENTID
+
+INSERT INTO @TBL_QC_PARTIAL
+	SELECT	EVENT_ID
+			, BATCH_ID
+			, MAIL_DATE
+	FROM
+	(
+		SELECT	DISTINCT EVENT_ID
+				, BATCH_ID
+				, MAIL_DATE
+		FROM @TBL_QC T
+		WHERE MAIL_DATE IS NULL
+	) F
+
+--SELECT * FROM @TBL_QC_PARTIAL
+
+UPDATE F
+SET F.MAIL_PARTIAL  = 1
+FROM @TBL_QC_FINAL F
+INNER JOIN @TBL_QC_PARTIAL T ON T.EVENT_ID = F.EVENT_ID
+							AND T.BATCH_ID = F.BATCH_ID
+
+--SELECT * FROM @TBL_QC_FINAL 
+
+UPDATE T
+SET T.MAILED = CASE	WHEN F.MAIL_DATE IS NOT NULL AND F.MAIL_PARTIAL IS NULL THEN CONVERT(VARCHAR(10), F.MAIL_DATE, 101)
+					WHEN F.MAIL_DATE IS NOT NULL AND F.MAIL_PARTIAL = 1		THEN 'Partial'
+					ELSE 'No' END
+FROM @TBL_1 T
+	LEFT OUTER JOIN @TBL_QC_FINAL F ON F.EVENT_ID = T.WO_No
+									AND F.BATCH_ID = T.BATCH_ID
+
+--SELECT * FROM @TBL_1
+
+INSERT INTO @TBL_2
+	SELECT	PK							
+			, Date_Received_DCP			
+			, WO_No						
+			, BATCH_ID					
+			, Source_Type				
+			, Hearing_Total_Participants
+			, Hearing_Tests_Expected	
+			, MMP_Total_Participants	
+			, MMP_Expected_Tests
+			, MAILED
+	FROM @TBL_1		
+	WHERE PK NOT IN (SELECT TOP 50 PERCENT PK FROM @TBL_1 ORDER BY PK)
+
+-- Update PK for @TBL_2
+;WITH T
+	AS 
+	(
+		SELECT	PK
+				, ROW_NUMBER() OVER (ORDER BY PK) AS ROWNO
+		FROM @TBL_2
+	) 
+UPDATE T
+SET PK = ROWNO
+
+--SELECT * FROM @TBL_2
+
+	SELECT	T1.PK							AS PK_1							
+			, T1.Date_Received_DCP			AS Date_Received_DCP_1		
+			, T1.WO_No						AS WO_No_1		
+			, T1.BATCH_ID					AS BATCH_ID_1				
+			, T1.Source_Type				AS Source_Type_1
+			, T1.Hearing_Total_Participants	AS Hearing_Total_Participants_1
+			, T1.Hearing_Tests_Expected		AS Hearing_Tests_Expected_1
+			, T1.MMP_Total_Participants		AS MMP_Total_Participants_1
+			, T1.MMP_Expected_Tests			AS MMP_Expected_Tests_1
+			, T1.MAILED						AS MAILED_1
+			, T2.PK							AS PK_2		
+			, T2.Date_Received_DCP			AS Date_Received_DCP_2
+			, T2.WO_No						AS WO_No_2	
+			, T2.BATCH_ID					AS BATCH_ID_2			
+			, T2.Source_Type				AS Source_Type_2
+			, T2.Hearing_Total_Participants	AS Hearing_Total_Participants_2
+			, T2.Hearing_Tests_Expected		AS Hearing_Tests_Expected_2
+			, T2.MMP_Total_Participants		AS MMP_Total_Participants_2
+			, T2.MMP_Expected_Tests			AS MMP_Expected_Tests_2
+			, T2.MAILED						AS MAILED_2
+	FROM @TBL_1 T1
+		LEFT OUTER JOIN @TBL_2 T2 ON T1.PK = T2.PK 
+	WHERE T1.PK IN (SELECT TOP 50 PERCENT PK FROM @TBL_1 ORDER BY PK)
+ORDER BY T1.PK
+
+*/
+---------------------------------------------------------------------------------------------------------------------------------------------------
+
+-- XM_Name_Owner_Detail
+DECLARE @TBL_1 TABLE
+(
+	PK								INT
+	, Name_Owner					VARCHAR(20)
+	, Date_Received_DCP				DATETIME
+	, WO_No							VARCHAR(20)
+	, BATCH_ID						VARCHAR(20)
+	, Source_Type					VARCHAR(20)
+	, Hearing_Total_Participants	INT
+	, Hearing_Tests_Expected		INT
+	, MMP_Total_Participants		INT
+	, MMP_Expected_Tests			INT
+	, MAILED						VARCHAR(20)
+	, MAILDATE						DATETIME
+	, WP_DATE_RANGE					VARCHAR(50)
+)
+
+INSERT INTO @TBL_1
+	SELECT	NULL AS PK
+			, Name_Owner
+			, CONVERT(DATETIME, CONVERT(VARCHAR(10), B.Date_Received_DCP, 101)) AS Date_Received_DCP
+			, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No
+			, B.BATCH_ID
+			, B.Source_Type
+			, COALESCE(B.Hearing_Total_Participants, 0) AS Hearing_Total_Participants
+			, COALESCE(Hearing_Tests_Expected, 0 ) AS Hearing_Tests_Expected
+			, COALESCE(B.MMP_Total_Participants, 0) AS MMP_Total_Participants
+			, COALESCE(Blood_Sample_Tests_Expected, 0 ) + COALESCE(Clinic_Visit_Tests_Expected, 0 )		+ COALESCE(ECG_Tests_Expected, 0 ) +
+				COALESCE(ILOX_Tests_Expected, 0 )		+ COALESCE(RespFit_Tests_Expected, 0 ) +
+				CASE WHEN COALESCE(Hearing_Tests_Expected, 0 ) > 0 THEN 0 ELSE COALESCE(Questionnaire_Tests_Expected, 0 ) END +
+				COALESCE(Spirometry_Tests_Expected, 0 ) + COALESCE(Urine_Sample_Tests_Expected, 0 )		+ COALESCE(Vision_Tests_Expected, 0 ) +
+				COALESCE(XRay_Tests_Expected, 0 )		+ COALESCE(Resp_Clearance_Tests_Expected, 0 )	+ COALESCE(Other_Clearance_Tests_Expected, 0 ) AS MMP_Expected_Tests
+			, NULL AS MAILED
+			, NULL AS MAILDATE
+			, NULL AS WP_DATE_RANGE
+	FROM dbo.BATCH B
+	WHERE Date_Received_DCP IS NOT NULL
+		AND Name_Owner IS NOT NULL
+		AND Start > '1/1/2014'
+		AND B.Source_Type IN (@PARM_Source_Type)
+
+DECLARE @TBL_EMPLOYEES TABLE 
+(
+	EMPLOYEE_ID	VARCHAR(25)
+	, TABLE_REF	VARCHAR(128)
+	, BATCH_ID	VARCHAR(20)
+	, EVENT_ID	VARCHAR(20)
+	, MAIL_DATE	DATETIME
+)
+
+INSERT INTO @TBL_EMPLOYEES
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Hearing'		AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.HEARING T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'Hearing'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'CVisit'		AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.CVISIT T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'CVisit'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Blood'	AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.BLOODSAMPLE T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'BloodSample'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Urine'	AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.URINESAMPLE T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'UrineSample'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Spiro'	AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.SPIROMETRY T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'Spirometry'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Vision'		AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.VISION T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'Vision'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'ECG'			AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.ECG T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'ECG'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'ILOX'			AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.ILOX T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'ILOX'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'XRay'			AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.XRAY T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'XRay'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'RespFit'		AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.RESPFIT T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'RespFit'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Clear'	AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.EXM_Clearance T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF LIKE '%Clearance'
+
+	UNION ALL
+	SELECT DISTINCT T.EMPLOYEE_ID, 'Questionnaire'	AS TABLE_REF, T.BATCH_ID, COALESCE(WO_No, 'B' + B.BATCH_ID), MAIL_DATE
+	FROM dbo.QUESTIONNAIRE T
+		INNER JOIN @TBL_1 B ON B.BATCH_ID = T.BATCH_ID
+		LEFT OUTER JOIN dbo.EXM_QCRulesLastRun QC ON QC.EMPLOYEE_ID = T.EMPLOYEE_ID
+												AND QC.EVENT_ID = COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+												AND (QC.BATCH_ID = B.BATCH_ID OR QC.BATCH_ID = 'DEFAULT')
+	WHERE QC.TABLE_REF = 'Questionnaire'
+
+--SELECT * FROM @TBL_EMPLOYEES
+
+DECLARE @TBL_BATCHES TABLE
+(
+	EVENT_ID	VARCHAR(20)
+	, BATCH_ID	VARCHAR(20)	
+	, TABLE_REF	VARCHAR(128)	
+	, MAIL_DATE	DATETIME
+)
+
+INSERT INTO @TBL_BATCHES
+	SELECT	EVENT_ID
+			, BATCH_ID		
+			, TABLE_REF		
+			, NULL AS MAIL_DATE
+	FROM
+	(
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'Hearing' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(T.Hearing_Tests_Expected, 0) > 0
+			AND B.Hearing_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'CVisit' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(Clinic_Visit_Tests_Expected, 0) > 0
+			AND B.Clinic_Visit_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'Blood' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(Blood_Sample_Tests_Expected, 0) > 0
+			AND B.Blood_Sample_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'Urine' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(Urine_Sample_Tests_Expected, 0) > 0
+			AND B.Urine_Sample_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'Spiro' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(Spirometry_Tests_Expected, 0) > 0
+			AND B.Spirometry_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'Vision' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(Vision_Tests_Expected, 0) > 0
+			AND B.Vision_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'ECG' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(ECG_Tests_Expected, 0) > 0
+			AND B.ECG_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'ILOX' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(ILOX_Tests_Expected, 0) > 0
+			AND B.ILOX_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'XRay' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(XRay_Tests_Expected, 0) > 0
+			AND B.XRay_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'RespFit' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(RespFit_Tests_Expected, 0) > 0
+			AND B.RespFit_Date_QC_Completed IS NULL
+
+		UNION ALL
+		SELECT	T.WO_No AS EVENT_ID
+				, T.BATCH_ID		
+				, 'Questionnaire' AS TABLE_REF		
+		FROM @TBL_1 T
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID
+		WHERE COALESCE(Questionnaire_Tests_Expected, 0) > 0
+			AND B.Questionnaire_Date_QC_Completed IS NULL
+	) T
+
+--SELECT * FROM @TBL_BATCHES
+
+DECLARE @TBL_QC TABLE
+(
+	EVENT_ID		VARCHAR(20)
+	, BATCH_ID		VARCHAR(20)
+	, TABLE_REF		VARCHAR(128)
+	, MAIL_DATE		DATETIME
+)
+
+DECLARE @TBL_QC_PARTIAL TABLE
+(
+	EVENT_ID		VARCHAR(20)
+	, BATCH_ID		VARCHAR(20)
+	, MAIL_DATE		DATETIME
+)
+
+DECLARE @TBL_QC_FINAL TABLE
+(
+	EVENT_ID		VARCHAR(20)
+	, BATCH_ID		VARCHAR(20)
+	, MAIL_DATE		DATETIME
+	, MAIL_PARTIAL	INT
+)
+
+INSERT INTO @TBL_QC 
+	SELECT	EVENT_ID		 
+			, BATCH_ID		
+			, TABLE_REF		
+			, MAX(MAIL_DATE) AS MAIL_DATE
+	FROM @TBL_EMPLOYEES
+	WHERE MAIL_DATE IS NOT NULL
+	GROUP BY EVENT_ID		 
+			, BATCH_ID		
+			, TABLE_REF
+	
+	UNION ALL
+	SELECT	DISTINCT EVENT_ID		 
+			, BATCH_ID		
+			, TABLE_REF		
+			, MAIL_DATE
+	FROM @TBL_EMPLOYEES
+	WHERE MAIL_DATE IS NULL
+
+	UNION
+	SELECT	EVENT_ID		 
+			, BATCH_ID		
+			, TABLE_REF		
+			, MAIL_DATE
+	FROM @TBL_BATCHES
+
+INSERT INTO @TBL_QC_FINAL
+	SELECT	EVENT_ID
+			, BATCH_ID
+			, MAIL_DATE
+			, NULL AS MAIL_PARTIAL
+	FROM
+	(
+		SELECT	DISTINCT EVENT_ID
+				, BATCH_ID
+				, MAX(MAIL_DATE) AS MAIL_DATE
+		FROM @TBL_QC T
+		WHERE MAIL_DATE IS NOT NULL
+		GROUP BY EVENT_ID
+				, BATCH_ID
+	) F
+
+--SELECT * FROM @TBL_QC_FINAL WHERE EVENT_ID = @PARM_EVENTID
+
+INSERT INTO @TBL_QC_PARTIAL
+	SELECT	EVENT_ID
+			, BATCH_ID
+			, MAIL_DATE
+	FROM
+	(
+		SELECT	DISTINCT EVENT_ID
+				, BATCH_ID
+				, MAIL_DATE
+		FROM @TBL_QC T
+		WHERE MAIL_DATE IS NULL
+	) F
+
+--SELECT * FROM @TBL_QC_PARTIAL
+
+UPDATE F
+SET F.MAIL_PARTIAL  = 1
+FROM @TBL_QC_FINAL F
+INNER JOIN @TBL_QC_PARTIAL T ON T.EVENT_ID = F.EVENT_ID
+							AND T.BATCH_ID = F.BATCH_ID
+
+--SELECT * FROM @TBL_QC_FINAL 
+
+UPDATE T
+SET T.MAILED = CASE	WHEN F.MAIL_DATE IS NOT NULL AND F.MAIL_PARTIAL IS NULL THEN CONVERT(VARCHAR(10), F.MAIL_DATE, 101)
+					WHEN F.MAIL_DATE IS NOT NULL AND F.MAIL_PARTIAL = 1		THEN 'Partial'
+					ELSE 'No' END
+	, T.MAILDATE = F.MAIL_DATE
+FROM @TBL_1 T
+	LEFT OUTER JOIN @TBL_QC_FINAL F ON F.EVENT_ID = T.WO_No
+									AND F.BATCH_ID = T.BATCH_ID
+
+SELECT	T.Name_Owner				
+		, T.Date_Received_DCP			
+		, T.WO_No						
+		, T.BATCH_ID					
+		, T.Source_Type				
+		, T.Hearing_Total_Participants
+		, T.Hearing_Tests_Expected	
+		, T.MMP_Total_Participants	
+		, T.MMP_Expected_Tests		
+		, T.MAILED
+		, T.MAILDATE
+		, C.WP_DATE_RANGE
+FROM @TBL_1 T
+	INNER JOIN
+		(
+			SELECT	A.Name_Owner
+					, CONVERT(VARCHAR(10), A.MIN_WP_DATE, 101) + ' - ' + CONVERT(VARCHAR(10), B.MAX_WP_DATE, 101) AS WP_DATE_RANGE
+			FROM
+			(
+				SELECT	Name_Owner
+						, MIN(Date_Received_DCP) AS MIN_WP_DATE
+				FROM @TBL_1
+				WHERE MAILED IN ('No', 'Partial')
+				GROUP BY Name_Owner
+			) A 
+				INNER JOIN
+					(
+						SELECT	Name_Owner
+								, MAX(Date_Received_DCP) AS MAX_WP_DATE
+						FROM @TBL_1
+						WHERE MAILED IN ('No', 'Partial')
+						GROUP BY Name_Owner
+					) B ON B.Name_Owner = A.Name_Owner
+		) C ON C.Name_Owner = T.Name_Owner
+--WHERE (MAILED = 'No'
+--	OR (MAILDATE IS NOT NULL AND MAILDATE BETWEEN DATEADD(d, -7, GETDATE()) AND GETDATE()))
+ORDER BY Name_Owner
+		, Date_Received_DCP

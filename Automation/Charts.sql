@@ -1,0 +1,124 @@
+USE [DataPipe_PROD]
+
+declare @PARM_InternalID varchar(25)
+set @PARM_InternalID = '15813126'
+
+	SELECT	C.Test_Category
+			, COUNT(T.EMPLOYEE_ID) AS Test_Count
+			, COALESCE('Last Test:  ' + CONVERT(VARCHAR(10), MAX(T.TEST_DATE), 101), 'No Records') AS Results
+			, CONVERT(VARCHAR(10), DATEDIFF(MONTH, MAX(T.TEST_DATE), CONVERT(DATETIME, CONVERT(DATE, GETDATE())))) + ' mo ago' AS Last_Test
+	FROM
+	(
+		SELECT 'Blood' AS Test_Category
+		UNION ALL
+		SELECT 'Clearance' AS Test_Category
+		UNION ALL
+		SELECT 'Clinic Visit' AS Test_Category
+		UNION ALL
+		SELECT 'ECG' AS Test_Category
+		UNION ALL
+		SELECT 'Hearing' AS Test_Category
+		UNION ALL
+		SELECT 'ILO B-Read' AS Test_Category
+		UNION ALL
+		SELECT 'Questionnaires' AS Test_Category
+		UNION ALL
+		SELECT 'Respiratory Fit' AS Test_Category
+		UNION ALL
+		SELECT 'Spirometry' AS Test_Category
+		UNION ALL
+		SELECT 'Urine' AS Test_Category
+		UNION ALL
+		SELECT 'Vision' AS Test_Category
+		UNION ALL
+		SELECT 'X-Ray' AS Test_Category
+	) C
+		LEFT OUTER JOIN
+			(
+				SELECT	X.EMPLOYEE_ID, 'Blood' AS Test_Category, B.WO_No, X.BATCH_ID, X.ORG2_ID, X.ORG9_ID, X.TEST_DATE, X.TEST_TIME	
+				FROM dbo.BLOODSAMPLE X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.EMPLOYEE_ID = @PARM_InternalID
+
+				UNION ALL
+				SELECT	X.EMPLOYEE_ID, 'Clearance' AS Test_Category, B.WO_No, X.BATCH_ID, X.ORG2_ID, X.ORG9_ID, X.TEST_DATE, X.TEST_TIME	
+				FROM dbo.EXM_Clearance X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.EMPLOYEE_ID = @PARM_InternalID
+
+				UNION ALL
+				SELECT	X.EMPLOYEE_ID, 'Clinic Visit' AS Test_Category, B.WO_No, X.BATCH_ID, X.ORG2_ID, X.ORG9_ID, X.VISIT_DATE AS TEST_DATE, X.VISIT_TIME AS TEST_TIME	
+				FROM dbo.CVISIT X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.EMPLOYEE_ID = @PARM_InternalID
+
+				UNION ALL
+				SELECT	X.EMPLOYEE_ID, 'ECG' AS Test_Category, B.WO_No, X.BATCH_ID, X.ORG2_ID, X.ORG9_ID, X.TEST_DATE, X.TEST_TIME	
+				FROM dbo.ECG X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.EMPLOYEE_ID = @PARM_InternalID
+				
+				UNION ALL
+				SELECT	X.EMPLOYEE_ID, 'Hearing' AS Test_Category, B.WO_No, X.BATCH_ID, X.ORG2_ID, X.ORG9_ID, X.TEST_DATE, X.TEST_TIME	
+				FROM dbo.HEARING X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.EMPLOYEE_ID = @PARM_InternalID
+				
+				UNION ALL
+				SELECT	X.EMPLOYEE_ID, 'ILO B-Read' AS Test_Category, B.WO_No, X.BATCH_ID, X.ORG2_ID, X.ORG9_ID, X.TEST_DATE, X.TEST_TIME	
+				FROM dbo.ILOX X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.EMPLOYEE_ID = @PARM_InternalID
+				
+				UNION ALL
+				SELECT	X.EMPLOYEE_ID, 'Questionnaires' AS Test_Category, B.WO_No, X.BATCH_ID, X.ORG2_ID, X.ORG9_ID, X.APPLY_DATE AS TEST_DATE, X.APPLY_TIME AS TEST_TIME	
+				FROM dbo.QUESTIONNAIRE X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.EMPLOYEE_ID = @PARM_InternalID
+				
+				UNION ALL
+				SELECT	X.EMPLOYEE_ID, 'Respiratory Fit' AS Test_Category, B.WO_No, X.BATCH_ID, X.ORG2_ID, X.ORG9_ID, X.START_DATE AS TEST_DATE, X.START_TIME AS TEST_TIME	
+				FROM dbo.RESPFIT X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.EMPLOYEE_ID = @PARM_InternalID
+				
+				UNION ALL
+				SELECT	X.EMPLOYEE_ID, 'Spirometry' AS Test_Category, B.WO_No, X.BATCH_ID, X.ORG2_ID, X.ORG9_ID, X.TEST_DATE, X.TEST_TIME	
+				FROM dbo.SPIROMETRY X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.EMPLOYEE_ID = @PARM_InternalID
+				
+				UNION ALL
+				SELECT	X.EMPLOYEE_ID, 'Urine' AS Test_Category, B.WO_No, X.BATCH_ID, X.ORG2_ID, X.ORG9_ID, X.TEST_DATE, X.TEST_TIME	
+				FROM dbo.URINESAMPLE X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.EMPLOYEE_ID = @PARM_InternalID
+				
+				UNION ALL
+					SELECT	X.EMPLOYEE_ID, 'Vision' AS Test_Category, B.WO_No, X.BATCH_ID, X.ORG2_ID, X.ORG9_ID, X.TEST_DATE, X.TEST_TIME	
+				FROM dbo.VISION X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.EMPLOYEE_ID = @PARM_InternalID
+			
+				UNION ALL
+					SELECT	X.EMPLOYEE_ID, 'X-Ray' AS Test_Category, B.WO_No, X.BATCH_ID, X.ORG2_ID, X.ORG9_ID, X.TEST_DATE, X.TEST_TIME	
+				FROM dbo.XRAY X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.EMPLOYEE_ID = @PARM_InternalID
+			) T ON T.Test_Category = C.Test_Category
+	GROUP BY C.Test_Category
+
+
+
+
+
+
+
+
+
+
+
+
+GO
+
+

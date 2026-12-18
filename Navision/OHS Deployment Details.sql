@@ -1,0 +1,205 @@
+DECLARE @PARM_START AS DATETIME
+DECLARE @PARM_STOP AS DATETIME	
+DECLARE @PARM_PAGE AS INT
+-- Peroid 4
+--SET @PARM_START = '3/31/2013'
+--SET @PARM_STOP = '4/27/2013'
+
+-- Peroid 5
+SET @PARM_START = '4/28/2013'
+SET @PARM_STOP = '5/25/2013'
+SET @PARM_PAGE = 25
+
+DECLARE @TBL_TEMP TABLE
+(
+	WO_No			VARCHAR(20)
+	, PERIOD		INT
+	, YR			INT
+	, WE			DATETIME
+	, AE			VARCHAR(65)
+	, WOL_DAYS		DEC(5,2)
+	, WOL_OHS		DEC(5,2)
+	, REGION_TYPE	VARCHAR(20)
+)
+
+DECLARE @TBL_RSE TABLE
+(
+	OHS_ID		VARCHAR(25)
+	, OHS_NAME	VARCHAR(30)
+	, WO_no		VARCHAR(20)
+	, ACT_DAYS	DEC(5,2)
+)
+
+DECLARE @TBL_PLAN TABLE
+(
+	OHS_ID			VARCHAR(20)
+	, OHS_NAME		VARCHAR(30)
+	, PERIOD		INT
+	, PLN_HUB_HOME	DEC(5,2)
+	, PLN_HUB_AWAY	DEC(5,2)
+	, PLN_ROUTED	DEC(5,2)
+	, PLN_RAIL		DEC(5,2)
+)
+
+DECLARE @TBL_ACTUAL TABLE
+(
+	AE				VARCHAR(65)
+	, OHS_ID		VARCHAR(20)
+	, OHS_NAME		VARCHAR(30)
+	, PERIOD		INT
+	, YR			INT
+	, WE			DATETIME
+	, ACT_HUB_HOME	DEC(5,2)
+	, ACT_HUB_AWAY	DEC(5,2)
+	, ACT_ROUTED	DEC(5,2)
+	, ACT_RAIL		DEC(5,2)
+)
+
+INSERT INTO @TBL_PLAN
+	SELECT	RES.No_ AS OHS_ID
+			, RES.Name AS OHS_NAME
+			, GOAL.Period AS PERIOD
+			, GOAL.HS_Home AS PLN_HUB_HOME
+			, GOAL.HS_Away AS PLN_HUB_AWAY
+			, GOAL.Routed AS PLN_ROUTED
+			, GOAL.Rail AS PLN_RAIL
+	FROM dbo.[Examinetics$resource] RES
+		INNER JOIN dbo.[Examinetics$OHS_Deployment_Goals] GOAL ON GOAL.Tech_no = RES.No_
+	WHERE RES.Blocked = 0
+		AND GOAL.Period = MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(@PARM_START)
+	ORDER BY RES.name
+
+--SELECT * FROM @TBL_PLAN
+
+INSERT INTO @TBL_TEMP
+	SELECT	WOH.No_ AS WO_No
+			, MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(WOH.[Service Start Date]) AS service_period
+			, MIS_Reports.dbo.uf_NAV_AccountingPeriodYear(WOH.[Service Start Date]) AS service_year
+			, DATEADD (D, -1 * DatePart (DW, WOH.[Service Start Date]) + 7, WOH.[Service Start Date]) AS WE
+			, REG.owner AS AE
+			, MIS_Reports.dbo.uf_NAV_WOL_TotalDayRates(WOH.No_) AS WOL_days
+			, MIS_Reports.dbo.uf_NAV_WOL_TotalOHSReq_Actual(WOH.No_) AS WOL_OHS
+			, REG.type
+	FROM dbo.[Examinetics$Work Order Header] WOH
+		LEFT OUTER JOIN dbo.Examinetics$region_mgmt REG ON REG.region_no = WOH.region_no
+	WHERE		[Service Start Date] >= @PARM_START AND [Service End Date] <= @PARM_STOP
+	AND (WOH.service_type = 'AUDIO')
+		AND (WOH.Status NOT IN ('OPEN', 'LOST'))
+	ORDER BY WO_NO
+
+--SELECT * FROM @TBL_TEMP
+
+INSERT INTO @TBL_RSE
+	SELECT	RSE.No_ AS OHS_ID
+			, R.Name AS OHS_NAME
+			, WOH.No_ AS WO_no
+			, SUM(PROD_Days_plan) AS ACT_DAYS
+	FROM dbo.[Examinetics$Resource Schedule Entry] RSE 
+		INNER JOIN dbo.[Examinetics$Work Order Header] WOH ON WOH.No_ = RSE.[Work Order No_]
+		INNER JOIN MIS_Reports.dbo.uv_NAV_RSE_Productive_Hours HRS	ON HRS.RES_No = RSE.No_ 
+																	AND HRS.service_date = RSE.Date
+		INNER JOIN dbo.Examinetics$Resource R ON R.No_ = RSE.No_
+	WHERE RSE.Type = 1
+		AND RSE.No_ <> ''
+		AND RSE.Date BETWEEN @PARM_START AND @PARM_STOP
+		AND WOH.service_type = 'AUDIO'
+		AND WOH.[Account Administrator] <> 'MTROIANO' 
+		AND RSE.Type = 1 
+		AND RSE.No_ <> ''
+		AND Purpose = 'SHIFT'
+	GROUP BY RSE.No_
+			, R.Name
+			, WOH.No_ 
+
+--SELECT * FROM @TBL_RSE WHERE OHS_ID = '100043'
+
+INSERT INTO @TBL_ACTUAL
+	SELECT	AE
+			, OHS_ID
+			, OHS_NAME
+			, PERIOD	
+			, YR		
+			, WE
+			, SUM(ACT_HUB_HOME) AS ACT_HUB_HOME
+			, SUM(ACT_HUB_AWAY) AS ACT_HUB_AWAY
+			, SUM(ACT_ROUTED) AS ACT_ROUTED
+			, SUM(ACT_RAIL) AS ACT_RAIL
+	FROM
+	(
+		SELECT	AE
+				, OHS_ID
+				, OHS_NAME
+				, PERIOD	
+				, YR		
+				, WE
+				, CASE WHEN REGION_TYPE = 'HUB_HOME' THEN SUM(ACT_DAYS) ELSE 0 END AS ACT_HUB_HOME
+				, CASE WHEN REGION_TYPE = 'HUB_AWAY' THEN SUM(ACT_DAYS) ELSE 0 END AS ACT_HUB_AWAY
+				, CASE WHEN REGION_TYPE = 'ROUTED' THEN SUM(ACT_DAYS) ELSE 0 END AS ACT_ROUTED
+				, CASE WHEN REGION_TYPE = 'SPECIAL' THEN SUM(ACT_DAYS) ELSE 0 END AS ACT_RAIL
+		FROM @TBL_TEMP T
+			LEFT JOIN @TBL_RSE RSE ON RSE.WO_No = T.Wo_No
+		GROUP BY AE
+				, OHS_ID
+				, OHS_NAME
+				, PERIOD	
+				, YR
+				, WE
+				, REGION_TYPE		
+		HAVING SUM(ACT_DAYS) IS NOT NULL
+	) T
+	GROUP BY AE
+			, OHS_ID
+			, OHS_NAME
+			, PERIOD	
+			, YR		
+			, WE
+
+
+--SELECT * FROM @TBL_ACTUAL WHERE OHS_ID = '100043'
+
+SELECT	FLOOR((RowID - TOTAL)/ @PARM_PAGE) AS PageNo
+		, P.*
+FROM
+(
+	SELECT	ROW_NUMBER() OVER (ORDER BY OHS_NAME, WE) AS RowID
+			, DENSE_RANK() OVER (PARTITION BY PERIOD ORDER BY OHS_NAME) AS OHS_NAME_RANK
+			, ROW_NUMBER() OVER (PARTITION BY OHS_NAME ORDER BY WE) + 2 AS TOTAL
+			, OHS_ID			
+			, OHS_NAME		
+			, PERIOD
+			, WE
+			, PLN_ACT
+			, AE
+			, HUB_HOME	
+			, HUB_AWAY	
+			, ROUTED	
+			, RAIL		
+	FROM
+	(
+		SELECT 	OHS_ID			
+				, OHS_NAME		
+				, PERIOD
+				, '1/1/1900' AS WE
+				, 'Plan' AS PLN_ACT
+				, NULL AS AE
+				, PLN_HUB_HOME	AS HUB_HOME
+				, PLN_HUB_AWAY	AS HUB_AWAY
+				, PLN_ROUTED	AS ROUTED
+				, PLN_RAIL		AS RAIL
+		FROM @TBL_PLAN
+
+		UNION ALL
+		SELECT	OHS_ID
+				, OHS_NAME
+				, PERIOD
+				, WE
+				, 'Actual' AS PLN_ACT
+				, AE
+				, ACT_HUB_HOME	AS HUB_HOME
+				, ACT_HUB_AWAY	AS HUB_AWAY
+				, ACT_ROUTED	AS ROUTED
+				, ACT_RAIL		AS RAIL
+		FROM @TBL_ACTUAL
+	) T
+) P
+ORDER BY OHS_NAME, WE

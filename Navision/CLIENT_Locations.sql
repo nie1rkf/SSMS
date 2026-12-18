@@ -1,0 +1,169 @@
+DECLARE @PARM_START		DATETIME
+DECLARE @PARM_STOP		DATETIME
+DECLARE @PARM_STATE		VARCHAR(2)
+
+SET @PARM_START = '1/1/2014'
+SET @PARM_STOP = '12/31/2014'
+SET @PARM_STATE = 'TX'
+
+DECLARE @TBL_OHSLIST TABLE
+(
+	Res_no			VARCHAR(20)
+	, LastName		VARCHAR(30)
+	, FirstName		VARCHAR(30)
+	, Res_Group		VARCHAR(20)
+	, Eff_Pct		DEC(10,2)
+	, Address		VARCHAR(30)
+	, City			VARCHAR(30)
+	, ST			VARCHAR(30)
+	, ZIP			VARCHAR(50)
+	, STATEFP		VARCHAR(2)
+	, STUSPS		VARCHAR(2)
+	, COUNTYFP		VARCHAR(3)
+	, COUNTYNAME	VARCHAR(25)
+	, LATITUDE		VARCHAR(50)
+	, LONGITUDE		VARCHAR(50)
+	, SpatialData	GEOGRAPHY
+)
+
+INSERT INTO @TBL_OHSLIST
+	SELECT	DISTINCT
+			EMP.No_ AS Res_no
+			, EMP.[Last Name] AS LastName
+			, EMP.[First Name] AS FirstName 
+			, CASE WHEN (EMP.No_ NOT IN ('100190', '100349', '100168', '100226')) 
+				THEN RES.[Resource Group No_] 
+				ELSE '2009_IGNORE' END AS Res_Group
+			, CASE WHEN (RES.[Resource Group No_] IN ('OHS_AUDIO_PT')) 
+				THEN 0.50 
+				ELSE 1.00 END AS Effective_Percent
+			, EMP.Address
+			, EMP.City
+			, EMP.County AS ST
+			, LTRIM(RTRIM(ZIP.ZIP_CODE)) AS ZIP
+			, ZIP.STATE_FIPS		AS STATEFP	
+			, ZIP.STATE			AS STUSPS
+			, ZIP.COUNTY_FIPS	AS COUNTYFP	
+			, ZIP.COUNTY_NAME	AS COUNTYNAME
+			, ZIP.LATITUDE
+			, ZIP.LONGITUDE
+			, 'POINT(' + ZIP.LONGITUDE + ' ' + ZIP.LATITUDE + ')' AS SpatialData
+	FROM dbo.Examinetics$Employee EMP 
+		INNER JOIN dbo.Examinetics$Resource RES ON EMP.[Resource No_] = RES.No_ 
+		LEFT OUTER JOIN dbo.EXM_ZipCode ZIP ON LEFT(EMP.[Post Code], 5) COLLATE SQL_Latin1_General_CP1_CI_AS = ZIP.ZIP_CODE
+
+	WHERE EMP.Status = 0
+		AND CHARINDEX('OHS_AUDIO', RES.[Resource Group No_]) > 0
+		AND RES.Blocked = 0
+		AND ZIP.STATE = @PARM_STATE
+
+
+SELECT *
+FROM @TBL_OHSLIST
+
+
+/*
+DECLARE @PARM_CLIENTID	VARCHAR(12)
+DECLARE @PARM_START		DATETIME
+DECLARE @PARM_STOP		DATETIME
+
+SET @PARM_CLIENTID = '100957'
+SET @PARM_START = '4/1/2014'
+SET @PARM_STOP = '5/1/2014'
+
+DECLARE @TBL_WOs TABLE
+(
+	WO_No			VARCHAR(20)
+	, Comp_No		VARCHAR(20)
+	, Comp_Name		VARCHAR(30)
+	, Cust_No		VARCHAR(20)
+	, Cust_Name		VARCHAR(30)
+	, Address		VARCHAR(30)
+	, City			VARCHAR(30)
+	, ST			VARCHAR(10)
+	, ZIP			VARCHAR(20)
+	, Start_Date	DATETIME
+	, End_Date		DATETIME
+	, LATITUDE		VARCHAR(50)
+	, LONGITUDE		VARCHAR(50)
+	, SpatialData	GEOGRAPHY
+	, Start			DATETIME
+	, Stop			DATETIME
+)
+
+INSERT INTO @TBL_WOs
+	SELECT	DISTINCT WOH.No_			AS WO_No
+			, C.[Company No_]			AS Comp_No
+			, C.[Company Name]			AS Comp_Name
+			, WOH.[Customer No_]		AS Cust_No
+			, WOH.[Customer Name]		AS Cust_Name
+			, WOH.[Service Address]		AS Address
+			, WOH.[Service City]		AS City
+			, WOH.[Service State]		AS ST
+			, WOH.[Service Post Code]	AS ZIP
+			, WOH.[Service Start Date]	AS Start_Date
+			, WOH.[Service End Date]	AS End_Date
+			, ZIP.LATITUDE
+			, ZIP.LONGITUDE
+			, 'POINT(' + ZIP.LONGITUDE + ' ' + ZIP.LATITUDE + ')' AS SpatialData
+			, @PARM_START				AS Start
+			, @PARM_STOP				AS Stop
+	
+	FROM dbo.[Examinetics$Work Order Header] WOH
+		INNER JOIN dbo.Examinetics$Contact C ON C.No_ = WOH.[Customer No_]
+		LEFT OUTER JOIN 
+			dbo.EXM_ZipCode ZIP ON ZIP.ZIP_CODE = LEFT(WOH.[Service Post Code], 5) COLLATE SQL_Latin1_General_CP1_CI_AS
+	WHERE C.[Company No_] = @PARM_CLIENTID
+		AND WOH.[Service Start Date] >= @PARM_START AND WOH.[Service End Date] <= @PARM_STOP
+
+
+SELECT *
+FROM @TBL_WOs
+ORDER BY Start_Date
+*/
+
+
+DECLARE @TBL_WOs TABLE
+(
+	STATEFP			VARCHAR(2)
+	, STUSPS		VARCHAR(2)
+	, COUNTYFP		VARCHAR(3)
+	, COUNTYNAME	VARCHAR(25)
+	, LATITUDE		DEC(38, 10)
+	, LONGITUDE		DEC(38, 10)
+	, WO_CT				INT
+	, SpatialData	GEOGRAPHY
+)
+
+INSERT INTO @TBL_WOs
+	SELECT	ZIP.STATE_FIPS		AS STATEFP	
+			, ZIP.STATE			AS STUSPS
+			, ZIP.COUNTY_FIPS	AS COUNTYFP	
+			, ZIP.COUNTY_NAME	AS COUNTYNAME
+			, CONVERT(DEC(38, 10), ZIP.LATITUDE) AS LATITUDE
+			, CONVERT(DEC(38, 10), ZIP.LONGITUDE) AS LONGITUDE
+			, COUNT(WOH.No_) AS WO_CT
+			, 'POINT(' + ZIP.LONGITUDE + ' ' + ZIP.LATITUDE + ')' AS SpatialData
+	
+	FROM dbo.[Examinetics$Work Order Header] WOH
+		INNER JOIN dbo.Examinetics$Contact C ON C.No_ = WOH.[Customer No_]
+		LEFT OUTER JOIN dbo.EXM_ZipCode ZIP ON ZIP.ZIP_CODE = LEFT(WOH.[Service Post Code], 5) COLLATE SQL_Latin1_General_CP1_CI_AS
+	WHERE WOH.[Service Start Date] >= @PARM_START AND WOH.[Service End Date] <= @PARM_STOP
+		AND ZIP.STATE = @PARM_STATE
+	GROUP BY ZIP.STATE_FIPS
+			, ZIP.STATE
+			, ZIP.COUNTY_FIPS
+			, ZIP.COUNTY_NAME
+			, ZIP.LATITUDE
+			, ZIP.LONGITUDE
+
+SELECT * 
+FROM @TBL_WOs
+ORDER BY WO_CT DESC
+
+--WHERE LATITUDE < 50
+--	AND LONGITUDE > -150
+
+
+--SELECT * 
+--FROM dbo.EXM_ZipCode

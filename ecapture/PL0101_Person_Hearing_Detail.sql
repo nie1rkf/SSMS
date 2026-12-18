@@ -1,0 +1,51 @@
+
+DECLARE @PARM_PATIENTID AS VARCHAR(25)
+DECLARE @PARM_EVENTID AS VARCHAR(20)
+DECLARE @PARM_TESTDATETIME AS DATETIME
+
+SET @PARM_PATIENTID = 253669
+SET @PARM_PATIENTID = 39408
+
+--SET @PARM_INTERNALID = '3742979'
+--SET @PARM_EVENTID = 'B414026'
+--SET @PARM_TESTDATETIME = '2021-01-13 00:00:00'
+
+SELECT	DISTINCT P.ID	AS eCapture_ID
+		, P.InternalID	AS XID
+		, P.SecondID	AS USE_ID_VALUE
+		, UPPER(P.LastName) + ', ' + UPPER(P.FirstName) AS LNF_NAME
+		, P.ClientID	AS ORG2_ID
+		, O2.Name		AS ORG2_NAME
+		, P.FacilityID	AS ORG9_ID
+		, O9.Name		AS ORG9_NAME
+		, P.BirthDate	AS BIRTH_DATE
+		, P.HiredDate	AS HIRE_DATE
+		, P.Gender		AS GENDER
+		, UPPER(P.AddressLine1)	AS HOME_ADDRESS
+		, UPPER(P.City)			AS HOME_CITY
+		, UPPER(P.State)		AS HOME_STATE_PROV
+		, UPPER(P.Zip)			AS HOME_ZIP_PC
+		, NULLIF(P.Job, '')		AS POSITION
+		, NULLIF(P.Department, '')	AS DEPT
+		, P.Shift		AS SHIFT
+		, CASE	 WHEN H.TestType = 'B' THEN 'Baseline'
+				WHEN H.TestType = 'P' THEN 'Pre-Employment'
+				WHEN H.TestType = 'A' THEN 'Annual'
+				WHEN H.TestType = 'R' THEN 'Retest'
+				WHEN H.TestType = 'V' THEN 'Validation'
+				WHEN H.TestType = 'T' THEN 'Termination'
+				WHEN H.TestType = 'O' THEN 'Other'
+				WHEN H.TestType = 'H' THEN 'Rehire'
+				WHEN H.TestType = 'X' THEN 'Invalid' END AS TEST_TYPE
+		, COALESCE(NULLIF(P.TimeWeightedAverage, 0.0), 999.0)	AS TWA
+		, WO.WorkOrderNo AS EVENT_ID
+		, h.TestDT
+FROM dbo.PATIENT_DATA P
+	INNER JOIN dbo.EXAM_HEARING H ON H.PatientID = P.ID
+	LEFT OUTER JOIN dbo.PATIENT_WORKORDER PWO
+			INNER JOIN dbo.WORKORDER WO ON WO.ID = PWO.WorkOrderID
+		ON PWO.ID = H.PatientWorkOrderID
+	INNER JOIN dbo.CLIENT_DATA O2 ON O2.ID = P.ClientID
+	LEFT OUTER JOIN dbo.CLIENT_FACILITY O9 ON O9.ID = P.FacilityID
+WHERE P.ID = @PARM_PATIENTID
+	--AND H.TestDT = @PARM_TESTDATETIME

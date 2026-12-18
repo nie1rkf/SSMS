@@ -1,0 +1,102 @@
+--========================================================================================
+-- Commented out in the report
+--========================================================================================
+DECLARE @PARM_CLIENTID			VARCHAR(12)
+DECLARE @PARM_FACILITYID		VARCHAR(8000)
+DECLARE @PARM_START				DATETIME
+DECLARE @PARM_STOP				DATETIME
+DECLARE @PARM_GROUP				INT
+DECLARE @PARM_SOURCETYPE		VARCHAR(20)
+DECLARE @PARM_ACTIVE_FACILITY	INT
+
+SET @PARM_CLIENTID			= '112936'
+--SET @PARM_FACILITYID		='248148', '251420', '251422', '251424', '251426', '251428', '251430', '251432'
+--SET @PARM_FACILITYID		= '255192', '248148', '255193', '255195', '255196', '255197', '255202'
+SET @PARM_START				= '1/1/2018'
+SET @PARM_STOP				= '3/31/2018'
+SET @PARM_GROUP				= 2		-- Either 2 (Divison Levels) or 99 (Facility Level)
+SET @PARM_ACTIVE_FACILITY	= 0			-- 0 = Active; 1 = Inactive
+
+--========================================================================================
+--========================================================================================
+
+IF OBJECT_ID('tempdb..#TBL_ORG9') IS NOT NULL
+	DROP TABLE #TBL_ORG9
+
+CREATE TABLE #TBL_ORG9
+(
+	ORGX_ID		VARCHAR(12)
+	, ORGX_NAME	VARCHAR(50)
+	, ORG9_ID	VARCHAR(12)
+	, ORG9_NAME	VARCHAR(50)
+)
+--  Get ORG9ID's based off the selection of Divisions and Facilities
+IF  @PARM_GROUP = 99
+BEGIN
+	INSERT INTO #TBL_ORG9
+		SELECT	ORG_ID	AS ORGX_ID
+				, ORG_NAME	AS ORGX_NAME
+				, ORG_ID	AS ORG9_ID
+				, ORG_NAME	AS ORG9_NAME
+		FROM dbo.EXM_ORGINFO
+		WHERE COMPANY = @PARM_CLIENTID
+			AND ORG_ID IN (@PARM_FACILITYID)
+			AND ((INACTIVE = 0 AND @PARM_ACTIVE_FACILITY = 0)
+				OR @PARM_ACTIVE_FACILITY = 1)
+END
+ELSE
+BEGIN
+	;WITH CTE
+	AS
+	(
+		SELECT	T.ORGX_ID
+				, T.ORGX_NAME
+				, O1.ORG_ID
+				, O1.ORG_NAME
+		FROM dbo.EXM_ORGINFO O1
+			INNER JOIN 
+				(
+					SELECT	X.ORGX_ID
+							, O.ORG_NAME AS ORGX_NAME
+					FROM dbo.EXM_ORGINFO O
+						INNER JOIN
+							(
+								SELECT	DISTINCT NAVISION_PARENT_ORG_ID	AS ORGX_ID
+								FROM dbo.EXM_ORGINFO
+								WHERE NAVISION_PARENT_ORG_ID IN (@PARM_FACILITYID) 
+							) X ON X.ORGX_ID = O.ORG_ID
+					WHERE ((O.INACTIVE = 0 AND @PARM_ACTIVE_FACILITY = 0)
+						OR @PARM_ACTIVE_FACILITY = 1)
+				)  T ON T.ORGX_ID = O1.NAVISION_PARENT_ORG_ID
+		WHERE O1.INACTIVE = 0
+
+		UNION ALL
+		SELECT	C.ORGX_ID
+				, C.ORGX_NAME
+				, O.ORG_ID
+				, O.ORG_NAME
+		FROM CTE C
+			INNER JOIN dbo.EXM_ORGINFO O ON O.NAVISION_PARENT_ORG_ID = C.ORG_ID
+									AND ((O.INACTIVE = 0 AND @PARM_ACTIVE_FACILITY = 0)
+										OR @PARM_ACTIVE_FACILITY = 1)
+	)
+
+	INSERT INTO #TBL_ORG9
+		SELECT	DISTINCT ORGX_ID
+				, ORGX_NAME
+				, ORG_ID
+				, ORG_NAME
+		FROM CTE
+
+		UNION
+		SELECT	DISTINCT ORG_ID AS ORGX_ID
+				, ORG_NAME AS ORGX_NAME
+				, ORG_ID
+				, ORG_NAME
+		FROM dbo.EXM_ORGINFO
+		WHERE ORG_ID IN (@PARM_FACILITYID)
+			AND ((INACTIVE = 0 AND @PARM_ACTIVE_FACILITY = 0)
+				OR @PARM_ACTIVE_FACILITY = 1)
+END
+
+SELECT * FROM #TBL_ORG9 order by ORG9_ID

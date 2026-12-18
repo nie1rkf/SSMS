@@ -1,0 +1,247 @@
+DECLARE @PARM_START DATETIME
+DECLARE @PARM_STOP	DATETIME
+DECLARE @PARM_PLAN	VARCHAR(20)
+
+SET @PARM_START = '2/23/2014' 
+SET @PARM_STOP = '3/29/2014'
+--SET @PARM_START = '6/30/2013' 
+--SET @PARM_STOP = '7/27/2013'
+SET @PARM_PLAN = '2014_PLAN'
+
+DECLARE @TBL_FINAL TABLE
+(
+	Sort			INT
+	, PERDIEM_TYPE	VARCHAR(50)
+	, BREAKFAST		INT
+	, LUNCH			INT
+	, DINNER		INT	
+	, PERDIEM_DAYS	INT	
+	, LODGING		INT
+	, FLIGHT		INT
+	, RENTAL_CAR	INT
+)
+
+INSERT INTO @TBL_FINAL
+	SELECT	Sort
+			, PERDIEM_TYPE
+			, BREAKFAST			
+			, LUNCH
+			, DINNER				
+			, PERDIEM_DAYS			
+			, LODGING			
+			, FLIGHT			
+			, RENTAL_CAR
+	FROM
+	(
+		SELECT  1 AS Sort
+				, 'Budget' AS PERDIEM_TYPE
+				, 0 AS BREAKFAST			
+				, 0 AS LUNCH
+				, 0 AS DINNER				
+				, SUM(B.budg_audio_per_diems) AS PERDIEM_DAYS			
+				, SUM(B.budg_audio_lodging) AS LODGING			
+				, SUM(B.budg_audio_flights) AS FLIGHT			
+				, SUM(B.budg_audio_car_rentals) AS RENTAL_CAR
+		FROM dbo.Examinetics$EXM_Budget_NEW B
+			INNER JOIN MIS_Reports.dbo.uv_NAV_AccountingPeriods P ON P.period_start = B.month_date
+		WHERE B.plan_type = @PARM_PLAN
+			AND B.entry_type = 'PLAN'
+			AND B.month_date BETWEEN @PARM_START AND @PARM_STOP
+
+		UNION ALL
+		SELECT	Sort
+				, PERDIEM_TYPE
+				, SUM(BREAKFAST)	AS BREAKFAST
+				, SUM(LUNCH)		AS LUNCH
+				, SUM(DINNER)		AS DINNER
+				, SUM(PERDIEM_DAYS) AS PERDIEM_DAYS
+				, SUM(LODGING)		AS LODGING
+				, SUM(FLIGHT)		AS FLIGHT
+				, SUM(RENTAL_CAR)	AS RENTAL_CAR
+		FROM
+		(
+			SELECT	2 AS Sort
+					, 'Navision Plan' AS PERDIEM_TYPE
+					, DATEADD (D, -1 * DatePart (DW, P.date) + 1, P.date) AS WE
+					, SUM(P.breakfast) AS BREAKFAST
+					, SUM(P.lunch) AS LUNCH
+					, SUM(P.dinner) AS DINNER
+					, SUM(P.breakfast) + SUM(P.lunch) + SUM(P.dinner) AS PERDIEM_DAYS
+					, SUM(P.lodging) AS LODGING
+					, T.PLAN_FLIGHT AS FLIGHT
+					, T.PLAN_RENTAL_CAR AS RENTAL_CAR
+			FROM dbo.[Examinetics$Per Diem] P
+				INNER JOIN
+				(	--  TRAVEL information WITH FLIGHT
+					SELECT	[week] AS WE
+							, SUM(CASE WHEN needs_airfare > 0 AND (one_way > 0 OR round_trip > 0) THEN COALESCE(one_way, 0) + COALESCE(round_trip * 2, 0) ELSE 0 END) AS PLAN_FLIGHT
+							, SUM(needs_car * rental_days) AS PLAN_RENTAL_CAR
+					FROM dbo.[Examinetics$travel]
+					WHERE [week] BETWEEN @PARM_START AND @PARM_STOP
+					GROUP BY [week]
+				) T ON T.WE = DATEADD (D, -1 * DatePart (DW, P.date) + 1, P.date)
+			WHERE P.date BETWEEN @PARM_START AND @PARM_STOP
+			GROUP BY DATEADD (D, -1 * DatePart (DW, P.date) + 1, P.date)
+					, T.PLAN_FLIGHT
+					, T.PLAN_RENTAL_CAR
+		) F
+		GROUP BY Sort
+				, PERDIEM_TYPE
+
+		UNION ALL
+		SELECT	Sort
+				, PERDIEM_TYPE
+				, SUM(BREAKFAST)	AS BREAKFAST
+				, SUM(LUNCH)		AS LUNCH
+				, SUM(DINNER)		AS DINNER
+				, SUM(PERDIEM_DAYS) AS PERDIEM_DAYS
+				, SUM(LODGING)		AS LODGING
+				, SUM(FLIGHT)		AS FLIGHT
+				, SUM(RENTAL_CAR)	AS RENTAL_CAR
+		FROM
+		(
+			SELECT	3 AS Sort
+					, 'Navision Act'			AS PERDIEM_TYPE
+					, SUM(P.breakfast_actual)	AS BREAKFAST
+					, SUM(P.lunch_actual)		AS LUNCH
+					, SUM(P.dinner_actual)		AS DINNER
+					, SUM(P.breakfast_actual) + SUM(P.lunch_actual) + SUM(P.dinner_actual) AS PERDIEM_DAYS
+					, SUM(P.lodging_actual)		AS LODGING
+					, T.ACT_FLIGHT				AS FLIGHT
+					, T.ACT_RENTAL_CAR			AS RENTAL_CAR
+			FROM dbo.[Examinetics$Per Diem] P
+					INNER JOIN
+					(	--  TRAVEL information WITH FLIGHT
+						SELECT	[week] AS WE
+								, SUM(CASE WHEN one_way > 0 OR round_trip > 0 THEN COALESCE(one_way, 0) + COALESCE(round_trip * 2, 0) ELSE 0 END) AS ACT_FLIGHT
+								, SUM(rental_days) AS ACT_RENTAL_CAR
+						FROM dbo.[Examinetics$travel]
+						WHERE [week] BETWEEN @PARM_START AND @PARM_STOP
+						GROUP BY [week]
+					) T ON T.WE = DATEADD (D, -1 * DatePart (DW, P.date) + 1, P.date)
+				WHERE P.date BETWEEN @PARM_START AND @PARM_STOP
+				GROUP BY DATEADD (D, -1 * DatePart (DW, P.date) + 1, P.date)
+						, T.ACT_FLIGHT
+						, T.ACT_RENTAL_CAR
+		) F
+		GROUP BY Sort
+				, PERDIEM_TYPE
+	) T
+
+INSERT @TBL_FINAL
+	SELECT	GL.Sort
+			, GL.PERDIEM_TYPE
+			, NULL AS BREAKFAST	
+			, NULL AS LUNCH
+			, NULL AS DINNER		
+			, PLAN_PERDIEM_DAYS	- GL_PERDIEM_DAYS	AS PERDIEM_DAYS
+			, PLAN_LODGING		- GL_LODGING		AS LODGING		
+			, PLAN_FLIGHT		- GL_FLIGHT			AS FLIGHT		
+			, PLAN_RENTAL_CAR	- GL_RENTAL_CAR		AS RENTAL_CAR
+	FROM
+	(
+		SELECT	5 AS Sort
+				, 'Budget vs. Plan' AS PERDIEM_TYPE
+				, BREAKFAST		AS GL_BREAKFAST		
+				, LUNCH			AS GL_LUNCH
+				, DINNER		AS GL_DINNER		
+				, PERDIEM_DAYS	AS GL_PERDIEM_DAYS
+				, LODGING		AS GL_LODGING		
+				, FLIGHT		AS GL_FLIGHT		
+				, RENTAL_CAR	AS GL_RENTAL_CAR
+		FROM @TBL_FINAL
+		WHERE SORT = 1
+	) GL
+		INNER JOIN
+			(
+				SELECT	5 AS Sort
+						, BREAKFAST		AS PLAN_BREAKFAST		
+						, LUNCH			AS PLAN_LUNCH
+						, DINNER		AS PLAN_DINNER		
+						, PERDIEM_DAYS	AS PLAN_PERDIEM_DAYS
+						, LODGING		AS PLAN_LODGING		
+						, FLIGHT		AS PLAN_FLIGHT		
+						, RENTAL_CAR	AS PLAN_RENTAL_CAR
+				FROM @TBL_FINAL
+				WHERE SORT = 2
+			) P ON P.Sort = GL.Sort
+	
+	UNION ALL
+	SELECT	GL.Sort
+			, GL.PERDIEM_TYPE
+			, NULL AS BREAKFAST	
+			, NULL AS LUNCH
+			, NULL AS DINNER		
+			, ACT_PERDIEM_DAYS	- GL_PERDIEM_DAYS	AS PERDIEM_DAYS
+			, ACT_LODGING		- GL_LODGING		AS LODGING		
+			, ACT_FLIGHT		- GL_FLIGHT			AS FLIGHT		
+			, ACT_RENTAL_CAR	- GL_RENTAL_CAR		AS RENTAL_CAR
+	FROM
+	(
+		SELECT	6 AS Sort
+				, 'Budget vs. Act' AS PERDIEM_TYPE
+				, BREAKFAST		AS GL_BREAKFAST		
+				, LUNCH			AS GL_LUNCH
+				, DINNER		AS GL_DINNER		
+				, PERDIEM_DAYS	AS GL_PERDIEM_DAYS
+				, LODGING		AS GL_LODGING		
+				, FLIGHT		AS GL_FLIGHT		
+				, RENTAL_CAR	AS GL_RENTAL_CAR
+		FROM @TBL_FINAL
+		WHERE SORT = 1
+	) GL
+		INNER JOIN
+			(
+				SELECT	6 AS Sort
+						, BREAKFAST		AS ACT_BREAKFAST		
+						, LUNCH			AS ACT_LUNCH
+						, DINNER		AS ACT_DINNER		
+						, PERDIEM_DAYS	AS ACT_PERDIEM_DAYS
+						, LODGING		AS ACT_LODGING		
+						, FLIGHT		AS ACT_FLIGHT		
+						, RENTAL_CAR	AS ACT_RENTAL_CAR
+				FROM @TBL_FINAL
+				WHERE SORT = 3
+			) P ON P.Sort = GL.Sort
+
+	UNION ALL
+	SELECT	P.Sort
+			, P.PERDIEM_TYPE
+			, ACT_BREAKFAST		- PLAN_BREAKFAST	AS BREAKFAST	
+			, ACT_LUNCH		- PLAN_LUNCH		AS LUNCH
+			, ACT_DINNER	 	- PLAN_DINNER		AS DINNER
+			, ACT_PERDIEM_DAYS	- PLAN_PERDIEM_DAYS	AS PERDIEM_DAYS
+			, ACT_LODGING		- PLAN_LODGING		AS LODGING		
+			, ACT_FLIGHT		- PLAN_FLIGHT		AS FLIGHT		
+			, ACT_RENTAL_CAR	- PLAN_RENTAL_CAR	AS RENTAL_CAR
+	FROM
+	(
+		SELECT	7 AS Sort
+				, 'Plan vs. Act' AS PERDIEM_TYPE
+				, BREAKFAST		AS PLAN_BREAKFAST		
+				, LUNCH			AS PLAN_LUNCH
+				, DINNER		AS PLAN_DINNER		
+				, PERDIEM_DAYS	AS PLAN_PERDIEM_DAYS
+				, LODGING		AS PLAN_LODGING		
+				, FLIGHT		AS PLAN_FLIGHT		
+				, RENTAL_CAR	AS PLAN_RENTAL_CAR
+		FROM @TBL_FINAL
+		WHERE SORT = 2
+	) P
+		INNER JOIN
+			(
+				SELECT	7 AS Sort
+						, BREAKFAST		AS ACT_BREAKFAST		
+						, LUNCH			AS ACT_LUNCH
+						, DINNER		AS ACT_DINNER		
+						, PERDIEM_DAYS	AS ACT_PERDIEM_DAYS
+						, LODGING		AS ACT_LODGING		
+						, FLIGHT		AS ACT_FLIGHT		
+						, RENTAL_CAR	AS ACT_RENTAL_CAR
+				FROM @TBL_FINAL
+				WHERE SORT = 3
+			) A ON A.Sort = P.Sort
+
+SELECT	*
+FROM @TBL_FINAL
+ORDER BY SORT

@@ -1,0 +1,258 @@
+
+DECLARE @PARM_START AS DATETIME
+DECLARE @PARM_STOP AS DATETIME
+
+SET @PARM_START = '10/25/2015' 
+SET @PARM_STOP = '11/21/2015'
+
+DECLARE @TBL_REASONS TABLE
+(
+	AE				VARCHAR(65)
+	, WO_No			VARCHAR(20)
+	, EMPLOYEE_ID	VARCHAR(25)
+	, COL_HEADING	VARCHAR(30)
+	, REASON_CODE	VARCHAR(20)
+	, ORDINAL		INT
+	, OVER_RIDE		INT
+	, WO_DURATION	DEC(10,3)
+)
+
+DECLARE @TBL_FINAL TABLE
+(
+	AE				VARCHAR(65)
+	, STATUS		VARCHAR(20)
+	, COL_HEADING	VARCHAR(30)
+	, REASON_CODE	VARCHAR(20)
+	, ORDINAL		INT
+	, WO_DURATION	DEC(10,3)
+)
+
+INSERT INTO @TBL_REASONS
+	SELECT	DISTINCT RM.OWNER AS AE
+			, WOH.No_ AS WO_No
+			, SCH.No_ AS EMPLOYEE_ID
+			, OS.abbreviation AS COL_HEADING
+			, WOH.tech_assign_reason_code AS REASON_CODE
+			, OS.option_index AS ORDINAL
+			, WOH.tech_assign_override AS OVER_RIDE
+			, COALESCE(D.WO_DURATION, 0) AS WO_DURATION
+	FROM dbo.[Examinetics$Work Order Header] WOH
+		INNER JOIN dbo.[Examinetics$Option_Settings] OS ON OS.setting = WOH.tech_assign_reason_code
+														AND type = 'TECHREASON'
+		INNER JOIN dbo.[Examinetics$region_mgmt] RM ON RM.region_no = WOH.region_no
+		INNER JOIN dbo.[Examinetics$Resource Schedule Entry] SCH ON SCH.[Work Order No_] = WOH.No_
+		LEFT OUTER JOIN 
+			(
+				SELECT	DISTINCT RR.region_no	AS REG_NUM
+						, RM.type				AS REG_TYPE
+						, target				AS EMPLOYEE_ID
+				FROM dbo.Examinetics$region_rule RR
+					INNER JOIN dbo.[Examinetics$region_mgmt] RM ON RM.region_no = RR.region_no
+					INNER JOIN dbo.[Examinetics$Resource] RES ON RES.No_ = RR.target
+				WHERE RR.type = 'PERSON'
+					AND RM.type IN ('HUB_HOME', 'HUB_AWAY')
+					AND (DATE_STOP >= @PARM_STOP OR DATE_STOP = '1/1/1753')
+			) REG ON REG.REG_NUM = WOH.region_no
+				AND REG.EMPLOYEE_ID = SCH.No_
+		LEFT OUTER JOIN 
+			(
+				SELECT	DISTINCT WOH.No_ AS WO_No
+						, WOH.region_no AS WO_REG_NUM
+						, SCH.No_ AS WO_EMPLOYEE_ID
+						, WOH.tech_assign_reason_code AS REASON_CODE
+						, WOH.tech_assign_override AS OVER_RIDE
+						, DATEDIFF(d, [Service Start Date], [Service End Date]) + 1 AS WO_DURATION
+				FROM dbo.[Examinetics$Work Order Header] WOH
+					INNER JOIN dbo.[Examinetics$region_mgmt] RM ON RM.region_no = WOH.region_no
+					INNER JOIN dbo.[Examinetics$Resource Schedule Entry] SCH ON SCH.[Work Order No_] = WOH.No_
+				WHERE [Service Start Date] >= @PARM_START AND [Service End Date] <=@PARM_STOP
+						AND SCH.No_ <> ''
+						AND RM.type IN ('HUB_HOME', 'HUB_AWAY')
+						AND SCH.TYPE = '1'
+			) D ON D.WO_No = WOH.No_
+				AND D.WO_REG_NUM = WOH.region_no
+				AND D.WO_EMPLOYEE_ID = SCH.No_
+	WHERE WOH.[Service Start Date] >= @PARM_START AND WOH.[Service End Date] <= @PARM_STOP
+		AND SCH.No_ <> ''
+		AND SCH.TYPE = '1'
+		AND REG.EMPLOYEE_ID IS NULL
+
+--select * from @TBL_REASONS --WHERE OVER_RIDE = 0
+
+-- Create Final table results with information from @TBL_REASONS
+INSERT INTO @TBL_FINAL
+	SELECT	AE
+			, 'Pending' AS STATUS
+			, CASE WHEN COL_HEADING = '' THEN 'No Reason' ELSE COL_HEADING END AS COL_HEADING
+			, CASE WHEN REASON_CODE = '' THEN 'NO_REASON' ELSE REASON_CODE END AS REASON_CODE
+			, CASE WHEN REASON_CODE = '' THEN 599 ELSE ORDINAL END AS ORDINAL
+			, SUM(WO_DURATION) AS WO_DURATION
+	FROM @TBL_REASONS
+	WHERE OVER_RIDE = 0
+	GROUP BY AE
+			, COL_HEADING
+			, REASON_CODE
+			, ORDINAL
+
+	UNION ALL
+	SELECT	AE
+			, 'Approved' AS STATUS
+			, CASE WHEN COL_HEADING = '' THEN 'No Reason' ELSE COL_HEADING END AS COL_HEADING
+			, CASE WHEN REASON_CODE = '' THEN 'NO_REASON' ELSE REASON_CODE END AS REASON_CODE
+			, CASE WHEN REASON_CODE = '' THEN 599 ELSE ORDINAL END AS ORDINAL
+			, SUM(WO_DURATION) AS WO_DURATION
+	FROM @TBL_REASONS
+	WHERE OVER_RIDE = 1
+	GROUP BY AE
+			, COL_HEADING
+			, REASON_CODE
+			, ORDINAL
+
+INSERT INTO @TBL_FINAL
+	SELECT	V.AE
+			, 'Pending'
+			, V.COL_HEADING
+			, V.REASON_CODE
+			, V.ORDINAL
+			, 0 AS DURATION
+	FROM
+	(
+		SELECT DISTINCT T.AE
+				, OS.*
+		FROM @TBL_FINAL T
+			CROSS JOIN
+				(
+					SELECT	abbreviation AS COL_HEADING
+							, setting AS REASON_CODE
+							, option_index AS ORDINAL
+					FROM dbo.[Examinetics$Option_Settings]
+					WHERE type = 'TECHREASON'
+						AND setting <> ''
+
+					UNION ALL
+					SELECT	'No Reason'
+							, 'NO_REASON'
+							, 599
+				) OS
+	) V 
+		LEFT OUTER JOIN
+			(
+				SELECT	DISTINCT AE
+						, REASON_CODE
+				FROM @TBL_FINAL
+				WHERE STATUS = 'PENDING'
+			) T1 ON T1.AE = V.AE
+				AND T1.REASON_CODE = V.REASON_CODE
+	WHERE  T1.AE IS NULL
+
+INSERT INTO @TBL_FINAL
+	SELECT	V.AE
+			, 'Approved'
+			, V.COL_HEADING
+			, V.REASON_CODE
+			, V.ORDINAL
+			, 0 AS DURATION
+	FROM
+	(
+		SELECT DISTINCT T.AE
+				, OS.*
+		FROM @TBL_FINAL T
+			CROSS JOIN
+				(
+					SELECT	abbreviation AS COL_HEADING
+							, setting AS REASON_CODE
+							, option_index AS ORDINAL
+					FROM dbo.[Examinetics$Option_Settings]
+					WHERE type = 'TECHREASON'
+						AND setting <> ''
+
+					UNION ALL
+					SELECT	'No Reason'
+							, 'NO_REASON'
+							, 599
+				) OS
+	) V 
+		LEFT OUTER JOIN
+			(
+				SELECT	DISTINCT AE
+						, REASON_CODE
+				FROM @TBL_FINAL
+				WHERE STATUS = 'APPROVED'
+			) T1 ON T1.AE = V.AE
+				AND T1.REASON_CODE = V.REASON_CODE
+	WHERE  T1.AE IS NULL
+
+INSERT INTO @TBL_FINAL
+	SELECT	AE
+			, STATUS
+			, 'Total' AS COL_HEADING
+			, 'COLUMN_TOTAL' AS REASON_CODE
+			, 899 AS ORDINAL
+			, SUM(WO_DURATION) AS WO_DURATION
+	FROM @TBL_FINAL
+	GROUP BY AE
+			, STATUS
+
+INSERT INTO @TBL_FINAL
+	SELECT	'ZROW_TOTAL' AS AE
+			, STATUS
+			, COL_HEADING
+			, REASON_CODE
+			, 899 AS ORDINAL
+			, SUM(WO_DURATION) AS WO_DURATION
+	FROM @TBL_FINAL
+	GROUP BY STATUS
+			, COL_HEADING
+			, REASON_CODE
+
+ INSERT INTO @TBL_FINAL
+	SELECT	T.AE
+			, T.STATUS
+			, '%' AS COL_HEADING
+			, 'PERCENT' AS REASON_CODE
+			, 999 AS ORDINAL
+			, CASE WHEN R.TOTAL = 0 THEN 0 ELSE SUM(T.WO_DURATION) * 1.0 / R.TOTAL END AS WO_DURATION
+	FROM @TBL_FINAL T
+		INNER JOIN
+			(
+				SELECT	STATUS
+						, WO_DURATION AS TOTAL
+				FROM @TBL_FINAL
+				WHERE REASON_CODE = 'COLUMN_TOTAL'
+					AND AE = 'ZROW_TOTAL'
+			) R ON R.STATUS = T.STATUS
+	WHERE T.REASON_CODE <> 'COLUMN_TOTAL'
+	GROUP BY T.AE
+			, T.STATUS
+			, R.TOTAL
+
+
+INSERT INTO @TBL_FINAL
+	SELECT	'ZZPERCENT_TOTAL' AS AE
+			, T.STATUS
+			, T.COL_HEADING
+			, T.REASON_CODE
+			, 999 AS ORDINAL
+			, CASE WHEN R.TOTAL = 0 THEN 0 ELSE SUM(T.WO_DURATION) * 1.0 / R.TOTAL END AS WO_DURATION
+	FROM @TBL_FINAL T
+		INNER JOIN
+			(
+				SELECT	STATUS
+						, WO_DURATION AS TOTAL
+				FROM @TBL_FINAL
+				WHERE REASON_CODE = 'COLUMN_TOTAL'
+					AND AE = 'ZROW_TOTAL'
+			) R ON R.STATUS = T.STATUS
+	WHERE ORDINAL <> '899'
+		AND REASON_CODE <> 'PERCENT'
+	GROUP BY T.STATUS
+			, T.COL_HEADING
+			, T.REASON_CODE
+			, R.TOTAL
+			
+			
+SELECT * 
+FROM @TBL_FINAL
+ORDER BY AE
+		, ORDINAL
+		, STATUS DESC

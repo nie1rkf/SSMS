@@ -1,0 +1,34 @@
+DECLARE @PARM_SOURCE	VARCHAR(25)
+DECLARE @PARM_COUNTRY	VARCHAR(10)
+DECLARE @PARM_STATE		VARCHAR(5)
+DECLARE @PARM_NAISC		VARCHAR(10)
+DECLARE @PARM_ACTIVE	INT
+DECLARE @PARM_MODIFIED_DATE	DATETIME
+
+SET @PARM_SOURCE = 'EXAMINETICS'
+--SET @PARM_COUNTRY = 'MEXICO'
+SET @PARM_STATE = 'OH'
+SET @PARM_NAISC = 2122
+SET @PARM_ACTIVE = 0
+
+SELECT	C.[Company No_]		AS Company_No
+		, C.[Company Name]	AS Company_Name
+		, C.No_				AS Customer_No
+		, C.Name			AS Customer_Name
+		, C.source			AS SOURCE
+		, C.NAISC_Code
+		, N.DESCRIPTION
+FROM dbo.[Examinetics$Contact] C
+	LEFT OUTER JOIN dbo.Examinetics$NAICS_Codes N ON N.Code = C.NAISC_Code
+WHERE C.Inactive = 0
+	--AND (C.source IN (@PARM_SOURCE) OR C.source = '')
+	AND C.[Company No_] NOT IN ('100000', '100001', '100007', '111307')
+	AND C.Type = 2
+	--AND (C.[County] IN (@PARM_STATE) OR (C.[Country Code] = @PARM_COUNTRY AND @PARM_COUNTRY <> 'USA'))
+	--AND CASE WHEN C.NAISC_Code IS NOT NULL THEN LEFT(C.NAISC_Code, 4) END IN (@PARM_NAISC)
+	--AND (T.Site_Contact_Date_Modified = @PARM_MODIFIED_DATE OR @PARM_MODIFIED_DATE IS NULL)
+	--AND C.[Company No_] = '102457'
+ORDER BY C.[Company Name]
+		, C.Name
+
+--SELECT * FROM dbo.[Examinetics$Contact] C WHERE [Company No_] = '102457' AND TYPE NOT IN (1)

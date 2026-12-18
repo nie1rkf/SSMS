@@ -1,0 +1,214 @@
+DECLARE @TBL_TEMP TABLE
+(
+	ORG2_ID			VARCHAR(12)
+	, YR				INT
+	, RESPCLR_TYPE	VARCHAR(50)
+	, EMPLOYEE_ID	VARCHAR(25)
+)
+
+DECLARE @TBL_ORG2 TABLE
+(
+	ORG2_ID			VARCHAR(12)
+)
+
+DECLARE @TBL_2012 TABLE
+(
+	ORG2_ID			VARCHAR(12)
+	, ORG2_NAME		VARCHAR(50)
+	, RESPCLR_TYPE	VARCHAR(50)
+	, CT			INT
+)
+
+DECLARE @TBL_2013 TABLE
+(
+	ORG2_ID			VARCHAR(12)
+	, ORG2_NAME		VARCHAR(50)
+	, RESPCLR_TYPE	VARCHAR(50)
+	, CT			INT
+)
+
+INSERT INTO @TBL_TEMP
+	SELECT	Q.ORG2_ID
+			, YEAR(Q.APPLY_DATE) AS YR
+			, CASE WHEN Q.QUESTIONNAIRE_ID IN ('RESPCLR_007','RESPCLR_008','RESPCLR_009') THEN 'Online_' + CONVERT(VARCHAR(5), YEAR(Q.APPLY_DATE))
+				WHEN Q.QUESTIONNAIRE_ID IN ('RESPCLR_006','RESPCLR_010') THEN 'Paper_' + CONVERT(VARCHAR(5), YEAR(Q.APPLY_DATE)) END AS RESPCLR_TYPE
+			, Q.EMPLOYEE_ID
+	FROM dbo.QUESTIONNAIRE Q
+	WHERE Q.APPLY_DATE BETWEEN '01/01/2012' AND '12/31/2013'
+		AND	Q.QUESTIONNAIRE_ID IN ('RESPCLR_007','RESPCLR_008','RESPCLR_009','RESPCLR_006','RESPCLR_010')
+		AND	Q.ORG2_ID IS NOT NULL 
+		AND Q.ORG2_ID NOT IN ('100000','100001')
+
+--select * from @TBL_TEMP
+
+INSERT INTO @TBL_ORG2
+	SELECT	DISTINCT ORG2_ID
+	FROM @TBL_TEMP
+
+--SELECT * FROM @TBL_ORG2
+
+INSERT INTO @TBL_2012
+	SELECT	Q.ORG2_ID
+			, OI.ORG_NAME
+			, RESPCLR_TYPE
+			, COUNT(Q.EMPLOYEE_ID) AS CT
+	FROM @TBL_TEMP Q
+		JOIN dbo.EXM_ORGINFO OI ON OI.ORG_ID = Q.ORG2_ID
+	WHERE YR = 2012
+	GROUP BY Q.ORG2_ID
+			, OI.ORG_NAME
+			, RESPCLR_TYPE
+
+ --SELECT * FROM @TBL_2012
+
+--2013 New Online Questionnaires
+INSERT INTO @TBL_2013
+	SELECT	Q.ORG2_ID
+			, OI.ORG_NAME
+			, 'New_Online_2013' AS RESPCLR_TYPE
+			, COUNT(Q.EMPLOYEE_ID) AS CT
+	FROM @TBL_TEMP Q
+		JOIN dbo.EXM_ORGINFO OI ON OI.ORG_ID = Q.ORG2_ID
+		LEFT OUTER JOIN 
+			(
+				SELECT DISTINCT ORG2_ID
+				FROM @TBL_2012
+			) T ON T.ORG2_ID = Q.ORG2_ID
+	WHERE YR = 2013
+		AND RESPCLR_TYPE = 'Online_2013'
+		AND T.ORG2_ID IS NULL
+	GROUP BY Q.ORG2_ID
+			, OI.ORG_NAME
+
+	UNION ALL
+	SELECT	Q.ORG2_ID
+			, OI.ORG_NAME
+			, 'New_Paper_2013' AS RESPCLR_TYPE
+			, COUNT(Q.EMPLOYEE_ID) AS CT
+	FROM @TBL_TEMP Q
+		JOIN dbo.EXM_ORGINFO OI ON OI.ORG_ID = Q.ORG2_ID
+		LEFT OUTER JOIN 
+			(
+				SELECT DISTINCT ORG2_ID
+				FROM @TBL_2012
+			) T ON T.ORG2_ID = Q.ORG2_ID
+	WHERE YR = 2013
+		AND RESPCLR_TYPE = 'Paper_2013'
+		AND T.ORG2_ID IS NULL
+	GROUP BY Q.ORG2_ID
+			, OI.ORG_NAME
+
+	UNION ALL
+	SELECT	Q.ORG2_ID
+			, OI.ORG_NAME
+			, 'Existing_Online_2013' AS RESPCLR_TYPE
+			, COUNT(Q.EMPLOYEE_ID) AS CT
+	FROM @TBL_TEMP Q
+		JOIN dbo.EXM_ORGINFO OI ON OI.ORG_ID = Q.ORG2_ID
+		JOIN 
+			(
+				SELECT DISTINCT ORG2_ID
+				FROM @TBL_2012
+			) T ON T.ORG2_ID = Q.ORG2_ID
+	WHERE YR = 2013
+		AND RESPCLR_TYPE = 'Online_2013'
+	GROUP BY Q.ORG2_ID
+			, OI.ORG_NAME
+
+	UNION ALL
+	SELECT	Q.ORG2_ID
+			, OI.ORG_NAME
+			, 'Existing_Paper_2013' AS RESPCLR_TYPE
+			, COUNT(Q.EMPLOYEE_ID) AS CT
+	FROM @TBL_TEMP Q
+		JOIN dbo.EXM_ORGINFO OI ON OI.ORG_ID = Q.ORG2_ID
+		JOIN 
+			(
+				SELECT DISTINCT ORG2_ID
+				FROM @TBL_2012
+			) T ON T.ORG2_ID = Q.ORG2_ID
+	WHERE YR = 2013
+		AND RESPCLR_TYPE = 'Paper_2013'
+	GROUP BY Q.ORG2_ID
+			, OI.ORG_NAME
+
+--SELECT * FROM @TBL_2013
+
+SELECT	ORG2_ID			 
+		, ORG2_NAME
+		, [Online_2012]
+		, [Paper_2012]
+		, [New_Online_2013]
+		, [New_Paper_2013]
+		, [Existing_Online_2013]
+		, [Existing_Paper_2013]
+FROM
+(
+	SELECT	ORG2_ID			 
+			, ORG2_NAME		
+			, RESPCLR_TYPE	
+			, CT
+	FROM @TBL_2012
+
+	UNION ALL
+	SELECT	ORG2_ID			 
+			, ORG2_NAME		
+			, RESPCLR_TYPE	
+			, CT
+	FROM @TBL_2013
+) T
+PIVOT
+(
+	SUM(CT) FOR RESPCLR_TYPE IN ([Online_2012], [Paper_2012], [New_Online_2013], [New_Paper_2013], [Existing_Online_2013], [Existing_Paper_2013])
+) P
+
+
+/*
+select OI.org2_id, OI.org_name
+, Online_2012
+, Paper_2012
+, New_Online_2013
+, New_Paper_2013
+, Existing_Online_2013
+, Existing_Paper_2013
+FROM #Questionnaire_Companies OI
+left join #2012_Questionnaires_Paper 
+on #2012_Questionnaires_Paper.Org2_id = OI.org2_id
+left join #2012_Questionnaires_Online 
+on #2012_Questionnaires_Online.Org2_id = OI.org2_id
+left join #2013_New_Questionnaires_Online 
+on #2013_New_Questionnaires_Online.Org2_id = OI.org2_id
+left join #2013_New_Questionnaires_Paper 
+on #2013_New_Questionnaires_Paper.Org2_id = OI.org2_id
+left join #2013_Existing_Questionnaires_Online 
+on #2013_Existing_Questionnaires_Online.org2_id = OI.org2_id
+left join #2013_Existing_Questionnaires_Paper 
+on #2013_Existing_Questionnaires_Paper.org2_id = OI.org2_id
+where OI.org2_id Not In('100000','100007','100008','100001','100754')
+
+
+
+
+*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

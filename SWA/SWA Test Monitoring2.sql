@@ -1,0 +1,169 @@
+DECLARE @PARM_CLIENTID	VARCHAR(12)
+DECLARE @PARM_START		DATETIME
+
+SET @PARM_CLIENTID	= '111225'
+SET @PARM_START		= '1/1/2015'
+
+SELECT	EX.WO_No
+		, EX.AE
+		, EX.Company_No
+		, EX.Company_Name
+		, EX.Customer_No
+		, EX.Customer_Name
+		, EX.Service_Start_Date
+		, EX.Service_End_Date
+		, EX.WO_Status
+		, EX.WOL_Scheduled
+		--, X.TEST_CATEGORY
+		--, X.TEST_DATE
+		--, X.Date_Received_DCP
+		--, X.KEY_IMPORT_DATE
+		--, X.QC_DATE
+		--, X.CT
+FROM
+(
+	SELECT	WOH.No_							AS WO_No
+			, WOH.[Account Administrator]	AS AE
+			, C.[Company No_]				AS Company_No
+			, C.[Company Name]				AS Company_Name
+			, C.No_							AS Customer_No
+			, C.Name						AS Customer_Name
+			, S.Service_Start_Date			AS Service_Start_Date
+			, S.Service_End_Date			AS Service_End_Date
+			, S.WO_Status					AS WO_Status
+			, WOL.[No_ Scheduled]			AS WOL_Scheduled
+	FROM EXAM_PROD.dbo.[Examinetics$Work Order Header] WOH
+		INNER JOIN EXAM_PROD.dbo.Examinetics$Contact C ON C.No_ = WOH.[Customer No_]
+		INNER JOIN EXAM_PROD.dbo.uv_WO_Status S ON S.WO_No = WOH.No_
+		INNER JOIN EXAM_PROD.dbo.[Examinetics$Work Order Line] WOL ON WOL.[Work Order No_] = WOH.No_
+																AND WOL.Type IN ('PANEL', 'TEST')
+																AND WOL.No_ <> '00200'
+	WHERE C.[Company No_] = @PARM_CLIENTID
+		AND S.Service_Start_Date >= @PARM_START --BETWEEN '4/1/2015' AND GETDATE()
+		AND S.WO_Status NOT IN ('OPEN', 'LOST', 'CANCELLED')
+) EX
+/*
+	INNER JOIN
+		(
+		
+			SELECT	TEST_CATEGORY
+					, WO_No
+					, BATCH_ID
+					, TEST_DATE
+					, Date_Received_DCP
+					, KEY_IMPORT_DATE
+					, QC_DATE
+					, COUNT(DISTINCT EMPLOYEE_ID) AS CT
+			FROM
+			(
+				SELECT	X.EMPLOYEE_ID, 'BLOODSAMPLE' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, B.BATCH_ID, X.TEST_DATE, B.Date_Received_DCP
+						, COALESCE(B.[Blood_Sample_Date_Keyed], B.[Blood_Sample_Date_Imported]) AS KEY_IMPORT_DATE
+						, B.[Blood_Sample_Date_QC_Completed] AS QC_DATE
+				FROM dbo.BLOODSAMPLE X 
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.ORG2_ID = @PARM_CLIENTID
+					AND X.TEST_DATE > @PARM_START
+		
+				UNION ALL
+				SELECT X.EMPLOYEE_ID, 'CVISIT' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, B.BATCH_ID, X.VISIT_DATE AS TEST_DATE, B.Date_Received_DCP
+						, COALESCE(B.[Clinic_Visit_Date_Keyed], B.[Clinic_Visit_Date_Imported]) AS KEY_IMPORT_DATE
+						, B.[Clinic_Visit_Date_QC_Completed] AS QC_DATE
+				FROM dbo.CVISIT X 
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.ORG2_ID = @PARM_CLIENTID
+					AND X.VISIT_DATE > @PARM_START
+
+				UNION ALL
+				SELECT X.EMPLOYEE_ID, 'ECG' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, B.BATCH_ID, X.TEST_DATE, B.Date_Received_DCP
+						, COALESCE(B.[ECG_Date_Keyed], B.[ECG_Date_Imported]) AS KEY_IMPORT_DATE
+						, B.[ECG_Date_QC_Completed] AS QC_DATE
+				FROM dbo.ECG X 
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.ORG2_ID = @PARM_CLIENTID
+					AND X.TEST_DATE > @PARM_START
+
+				UNION ALL
+				SELECT X.EMPLOYEE_ID, 'HEARING' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, B.BATCH_ID, X.TEST_DATE, B.Date_Received_DCP
+						, COALESCE(B.[HEARING_Date_Keyed], B.[HEARING_Date_Imported]) AS KEY_IMPORT_DATE
+						, B.[HEARING_Date_QC_Completed] AS QC_DATE
+				FROM dbo.HEARING X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.ORG2_ID = @PARM_CLIENTID
+					AND X.TEST_DATE > @PARM_START
+
+				UNION ALL
+				SELECT X.EMPLOYEE_ID, 'ILOX' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, B.BATCH_ID, X.TEST_DATE, B.Date_Received_DCP
+						, COALESCE(B.[ILOX_Date_Keyed], B.[ILOX_Date_Imported]) AS KEY_IMPORT_DATE
+						, B.[ILOX_Date_QC_Completed] AS QC_DATE
+				FROM dbo.ILOX X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.ORG2_ID = @PARM_CLIENTID
+					AND X.TEST_DATE > @PARM_START
+
+				UNION ALL
+				SELECT X.EMPLOYEE_ID, 'RESPFIT' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, B.BATCH_ID, X.START_DATE AS TEST_DATE, B.Date_Received_DCP
+						, COALESCE(B.[RESPFIT_Date_Keyed], B.[RESPFIT_Date_Imported]) AS KEY_IMPORT_DATE
+						, B.[RESPFIT_Date_QC_Completed] AS QC_DATE
+				FROM dbo.RESPFIT X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.ORG2_ID = @PARM_CLIENTID
+					AND X.START_DATE > @PARM_START
+
+				UNION ALL
+				SELECT X.EMPLOYEE_ID, 'SPIROMETRY' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, B.BATCH_ID, X.TEST_DATE, B.Date_Received_DCP
+						, COALESCE(B.[SPIROMETRY_Date_Keyed], B.[SPIROMETRY_Date_Imported]) AS KEY_IMPORT_DATE
+						, B.[SPIROMETRY_Date_QC_Completed] AS QC_DATE
+				FROM dbo.SPIROMETRY X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.ORG2_ID = @PARM_CLIENTID
+					AND X.TEST_DATE > @PARM_START
+
+				UNION ALL
+				SELECT X.EMPLOYEE_ID, 'URINESAMPLE' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, B.BATCH_ID, X.TEST_DATE, B.Date_Received_DCP
+						, COALESCE(B.[URINE_Sample_Date_Keyed], B.[URINE_Sample_Date_Imported]) AS KEY_IMPORT_DATE
+						, B.[Urine_Sample_Date_QC_Completed] AS QC_DATE
+				FROM dbo.URINESAMPLE X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.ORG2_ID = @PARM_CLIENTID
+					AND X.TEST_DATE > @PARM_START
+
+				UNION ALL
+				SELECT X.EMPLOYEE_ID, 'VISION' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, B.BATCH_ID, X.TEST_DATE, B.Date_Received_DCP
+						, COALESCE(B.[VISION_Date_Keyed], B.[VISION_Date_Imported]) AS KEY_IMPORT_DATE
+						, B.[VISION_Date_QC_Completed] AS QC_DATE
+				FROM dbo.VISION X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.ORG2_ID = @PARM_CLIENTID
+					AND X.TEST_DATE > @PARM_START
+
+				UNION ALL
+				SELECT X.EMPLOYEE_ID, 'XRAY' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, B.BATCH_ID, X.TEST_DATE, B.Date_Received_DCP
+						, COALESCE(B.[XRAY_Date_Keyed], B.[XRAY_Date_Imported]) AS KEY_IMPORT_DATE
+						, B.[XRAY_Date_QC_Completed] AS QC_DATE
+				FROM dbo.XRAY X
+					INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				WHERE X.ORG2_ID = @PARM_CLIENTID
+					AND X.TEST_DATE > @PARM_START
+			) A
+			GROUP BY TEST_CATEGORY
+					, WO_No
+					, BATCH_ID
+					, TEST_DATE
+					, Date_Received_DCP
+					, KEY_IMPORT_DATE
+					, QC_DATE
+		) X ON X.WO_No = EX.WO_No COLLATE SQL_Latin1_General_CP1_CI_AS
+
+*/
+				--SELECT X.EMPLOYEE_ID, 'HEARING' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, B.BATCH_ID, X.TEST_DATE, B.Date_Received_DCP
+				--FROM dbo.HEARING X
+				--	INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				--WHERE X.ORG2_ID = @PARM_CLIENTID
+				--	AND X.TEST_DATE > @PARM_START
+				--	and COALESCE(B.WO_No, 'B' + B.BATCH_ID) = '355873'
+
+				--SELECT X.EMPLOYEE_ID, 'HEARING' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, B.BATCH_ID, X.START_DATE, B.Date_Received_DCP, B.*
+				--FROM dbo.RESPFIT X
+				--	INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				--WHERE COALESCE(B.WO_No, 'B' + B.BATCH_ID) = '355873'
+						

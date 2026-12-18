@@ -1,0 +1,107 @@
+
+	SELECT	A.WO_No
+			, A.EMPLOYEE_ID
+			, a.SECOND_ID
+			, p.LAST_NAME
+			, p.FIRST_NAME
+			, A.TEST_DATE
+			, NULLIF(A.Audio, '') AS Logged_Hearing_Test
+			, H.EMPLOYEE_ID AS Hearing_EMPLOYEE_ID
+			, H.TEST_DATE
+			, CASE WHEN H.EMPLOYEE_ID IS NOT NULL THEN  'X' END AS HEARING
+			, v.EMPLOYEE_ID AS Vision_EMPLOYEE_ID
+			, V.TEST_DATE
+			, NULLIF(A.Vision, '') AS ZZZ_VISION
+			, CASE WHEN V.EMPLOYEE_ID IS NOT NULL THEN  'X' END AS VISION
+	FROM [dbo].[zzz_FRAIN_BNSF Reconcile] A
+		inner join dbo.PERSONNEL p on p.EMPLOYEE_ID = a.EMPLOYEE_ID
+		LEFT OUTER JOIN dbo.BATCH BH
+				INNER JOIN dbo.HEARING H ON H.BATCH_ID = BH.BATCH_ID
+			ON BH.WO_No = A.WO_No
+				AND H.EMPLOYEE_ID = A.EMPLOYEE_ID
+		LEFT OUTER JOIN dbo.BATCH BV
+				INNER JOIN dbo.VISION V ON V.BATCH_ID = BV.BATCH_ID
+			ON BV.WO_No = A.WO_No
+				AND V.EMPLOYEE_ID = A.EMPLOYEE_ID
+	where A.EMPLOYEE_ID is not null
+	and NULLIF(A.Audio, '') = 'x'
+	and CASE WHEN H.EMPLOYEE_ID IS NOT NULL THEN  'X' END is null
+	--and a.WO_No not in ('646696', '657729', '657733')
+	order by a.WO_No, p.LAST_NAME, p.FIRST_NAME
+
+	select * from dbo.PERSONNEL where ORG2_ID = '102457'
+	and LAST_NAME = 'MILLS'
+	and EMPLOYMENT_STATUS = 'active'
+	and EMPLOYEE_ID = '1741112'
+order by LAST_NAME, FIRST_NAME
+
+--WHERE A.EMPLOYEE_ID = '1731215'
+--) X
+--	INNER JOIN dbo.PERSONNEL P ON P.EMPLOYEE_ID = X.EMPLOYEE_ID
+--GROUP BY X.WO_No
+--		, X.EMPLOYEE_ID, P.SECOND_ID
+--		, P.LAST_NAME + ', ' + P.FIRST_NAME
+--		, X.TEST_DATE
+--ORDER BY   P.LAST_NAME + ', ' + P.FIRST_NAME
+
+--SELECT *
+--FROM [dbo].[zzz_FRAIN_BNSF Reconcile]
+--WHERE EMPLOYEE_ID = '1731215'
+
+select * 
+FROM [dbo].[zzz_FRAIN_BNSF Reconcile] 
+where WO_No = '657733'
+	--and TEST_DATE = '4/5/2024'
+	and EMPLOYEE_ID is not null
+order by TEST_DATE
+		, convert(int, EMPLOYEE_ID)
+
+select * from dbo.hearing where EMPLOYEE_ID in ('1846113')
+--1741112
+--1750191
+select * from dbo.BATCH where WO_No = '646696'
+
+update [dbo].[zzz_FRAIN_BNSF Reconcile] 
+set SECOND_ID = '1382365'
+	, EMPLOYEE_ID = '1741112'
+where SECOND_ID = '3157807'
+
+
+
+	SELECT	A.WO_No
+			, A.EMPLOYEE_ID
+			, a.SECOND_ID
+			, p.LAST_NAME
+			, p.FIRST_NAME
+			, A.TEST_DATE
+			, H.EMPLOYEE_ID AS Hearing_EMPLOYEE_ID
+			, H.TEST_DATE
+			, NULLIF(A.Audio, '') AS ZZZ_HEARING
+			, CASE WHEN H.EMPLOYEE_ID IS NOT NULL THEN  'X' END AS HEARING
+			, v.EMPLOYEE_ID AS Vision_EMPLOYEE_ID
+			, V.TEST_DATE
+			, NULLIF(A.Vision, '') AS ZZZ_VISION
+			, CASE WHEN V.EMPLOYEE_ID IS NOT NULL THEN  'X' END AS VISION
+	FROM [dbo].[zzz_FRAIN_BNSF Reconcile] A
+		inner join dbo.PERSONNEL p on p.EMPLOYEE_ID = a.EMPLOYEE_ID
+		LEFT OUTER JOIN dbo.BATCH BH
+				INNER JOIN dbo.HEARING H ON H.BATCH_ID = BH.BATCH_ID
+			ON BH.WO_No = A.WO_No
+				AND H.EMPLOYEE_ID = A.EMPLOYEE_ID
+		LEFT OUTER JOIN dbo.BATCH BV
+				INNER JOIN dbo.VISION V ON V.BATCH_ID = BV.BATCH_ID
+			ON BV.WO_No = A.WO_No
+				AND V.EMPLOYEE_ID = A.EMPLOYEE_ID
+	where A.EMPLOYEE_ID is not null
+	and NULLIF(A.Vision, '') = 'x'
+	and CASE WHEN v.EMPLOYEE_ID IS NOT NULL THEN  'X' END is null
+	--and a.WO_No not in ('646696', '657729', '657733')
+	--and a.WO_No = '657733'
+	order by a.WO_No, convert(int,  a.EMPLOYEE_ID)
+
+
+	select *
+	FROM [dbo].[zzz_FRAIN_BNSF Reconcile]
+	where WO_No = '646696'
+	and TEST_DATE  = '4/5/2024'
+	order by TEST_DATE, NAME

@@ -1,0 +1,205 @@
+USE DATAPIPE_PROD
+
+--=============================================================================================================
+-- Parameters below will be from the EmployeeMove SP
+--=============================================================================================================
+DECLARE @emp_ID		VARCHAR(25)
+DECLARE @org2_FROM	VARCHAR(12)
+DECLARE @org9_FROM	VARCHAR(12)
+DECLARE @org2_TO	VARCHAR(12)
+DECLARE @org9_TO	VARCHAR(12)
+DECLARE @ListOrMove	VARCHAR(50)
+
+SET @emp_ID		= '15562043'
+SET @org2_FROM	= '103984'
+SET @org9_FROM	= '248993'
+SET @org2_TO	= '162892'
+SET @org9_TO	= '271318'
+SET @ListOrMove	= 'MOVE'
+--=============================================================================================================
+
+--=============================================================================================================
+-- Add Code below
+--=============================================================================================================
+--	Start DEPARTMENT process (dbo.TASKDEF and  dbo.PERSTASK)
+--=============================================================================================================
+IF EXISTS (	SELECT 1
+			FROM dbo.PERSTASK PT
+				INNER JOIN dbo.TASKDEF TD ON TD.TASK_ID = PT.TASK_ID
+				LEFT OUTER JOIN dbo.TASKDEF TD1 ON TD1.T0 = @org2_TO
+											AND LTRIM(RTRIM(TD1.DESCRIPTION)) = LTRIM(RTRIM(TD.DESCRIPTION))
+			WHERE PT.EMPLOYEE_ID = @emp_ID
+				AND TD1.TASK_ID IS NULL)
+BEGIN
+	-- Insert new TASKS
+	DECLARE @TASK_ID INT
+	SET @TASK_ID = (SELECT MAX(CONVERT(INT, TASK_ID)) FROM dbo.TASKDEF)
+
+	INSERT INTO dbo.TASKDEF (TASK_ID, VALID_START_DATE, MOD_USR_NAME, MOD_DATE_TIME, VALID_END_DATE, DESCRIPTION, T0)
+		SELECT CONVERT(VARCHAR(12), @TASK_ID + ROW_NUMBER() OVER (ORDER BY DESCRIPTION)) AS TASK_ID
+				, '1900-01-01 00:00:00.000'	AS VALID_START_DATE
+				, 'Emp_MOVE_' + @org2_FROM	AS MOD_USR_NAME
+				, GETDATE()					AS MOD_DATE_TIME
+				, NULL						AS VALID_END_DATE
+				, DESCRIPTION				AS DESCRIPTION
+				, @org2_TO					AS T0
+		FROM
+		(
+			SELECT 	DISTINCT  LTRIM(RTRIM(TD.DESCRIPTION)) AS DESCRIPTION
+			FROM dbo.PERSTASK PT
+				INNER JOIN dbo.TASKDEF TD ON TD.TASK_ID = PT.TASK_ID
+				LEFT OUTER JOIN dbo.TASKDEF TD1 ON TD1.T0 = @org2_TO
+											AND LTRIM(RTRIM(TD1.DESCRIPTION)) = LTRIM(RTRIM(TD.DESCRIPTION))
+			WHERE PT.EMPLOYEE_ID = @emp_ID
+				AND TD1.TASK_ID IS NULL
+		) X
+
+	-- Update Employee's TASKS
+	UPDATE PT
+	SET PT.TASK_ID = TD1.TASK_ID
+		, PT.MOD_USR_NAME = 'Emp_MOVE_' + @org2_FROM
+		, PT.MOD_DATE_TIME = GETDATE()
+	FROM dbo.PERSTASK PT
+		INNER JOIN dbo.TASKDEF TD ON TD.TASK_ID = PT.TASK_ID
+		INNER JOIN dbo.TASKDEF TD1 ON TD1.T0 = @org2_TO
+								AND LTRIM(RTRIM(TD1.DESCRIPTION)) = LTRIM(RTRIM(TD.DESCRIPTION))
+								AND TD1.TASK_ID = (	SELECT MIN(TDi.TASK_ID ) 
+													FROM dbo.TASKDEF TDi 
+													WHERE LTRIM(RTRIM(TDi.DESCRIPTION)) = LTRIM(RTRIM(TD1.DESCRIPTION))
+														AND TDi.T0 = @org2_TO 
+														AND COALESCE(TDi.VALID_END_DATE, '99991231') > GETDATE())
+	WHERE PT.EMPLOYEE_ID = @emp_ID
+END
+
+--=============================================================================================================
+--	Start POSITION process (dbo.POSITIONDEF and  dbo.PERSPOSITION)
+--=============================================================================================================
+IF EXISTS (	SELECT 1
+			FROM dbo.PERSPOSITION PP
+				INNER JOIN dbo.POSITIONDEF PD ON PD.POSITION_ID = PP.POSITION_ID
+				LEFT OUTER JOIN dbo.POSITIONDEF PD1 ON PD1.ORG2_ID = @org2_TO
+											AND LTRIM(RTRIM(PD1.DESCRIPTION)) = LTRIM(RTRIM(PD.DESCRIPTION))
+			WHERE PP.EMPLOYEE_ID = @emp_ID
+				AND PD1.POSITION_ID IS NULL)
+
+BEGIN
+	-- Check to see if the POSITIONS already exist in the POSITIONDEF table
+	-- Need to look for JOB_ID first and if it does not exist, INSERT
+	DECLARE @JOB_ID					VARCHAR(12)
+	DECLARE @JOB_Valid_Start_Date	DATETIME
+
+	IF EXISTS (SELECT 1 FROM dbo.JOBDEF WHERE T0 = @org2_TO AND CONVERT(VARCHAR(MAX), NOTE) = 'POSITIONDEF job')
+	BEGIN
+		-- Use Existing JOBDEF
+		SELECT	@JOB_ID = JOB_ID
+				, @JOB_Valid_Start_Date = VALID_START_DATE 
+		FROM dbo.JOBDEF 
+		WHERE T0 = @org2_TO
+			AND CONVERT(VARCHAR(MAX), NOTE) = 'POSITIONDEF job'
+			AND VALID_START_DATE = (SELECT MAX(VALID_START_DATE) 
+									FROM dbo.JOBDEF
+									WHERE T0 = @org2_TO
+										AND CONVERT(VARCHAR(MAX), NOTE) = 'POSITIONDEF job')
+	END 
+	ELSE 
+	BEGIN
+		-- Insert new JOBDEF
+		SET @JOB_ID = (SELECT MAX(CONVERT(INT, JOB_ID)) + 1 FROM dbo.JOBDEF)
+		SET @JOB_Valid_Start_Date = '1900-01-01 00:00:00.000'
+
+		INSERT INTO dbo.JOBDEF (JOB_ID, VALID_START_DATE, MOD_USR_NAME, MOD_DATE_TIME, VALID_END_DATE, DESCRIPTION, NOTE, T0)
+			VALUES (@JOB_ID, @JOB_Valid_Start_Date, RIGHT(SYSTEM_USER, 20), GETDATE(), NULL, @org2_TO + '|CLIENT|jobdef', 'POSITIONDEF job', @org2_TO)
+	END
+
+	-- Insert new POSITIONS
+	DECLARE @POSITION_ID INT
+	SET @POSITION_ID = (SELECT MAX(CONVERT(INT, POSITION_ID)) FROM dbo.POSITIONDEF)
+
+	INSERT INTO dbo.POSITIONDEF (POSITION_ID, VALID_START_DATE, MOD_USR_NAME, MOD_DATE_TIME, VALID_END_DATE, JOB_ID, JOB_START_DATE, DESCRIPTION, ORG1_ID, ORG2_ID)
+		SELECT	CONVERT(VARCHAR(12), @POSITION_ID + ROW_NUMBER() OVER (ORDER BY DESCRIPTION)) AS POSITION_ID
+				,'1900-01-01 00:00:00.000'	AS VALID_START_DATE
+				, 'Emp_MOVE_' + @org2_FROM	AS MOD_USR_NAME
+				, GETDATE()					AS MOD_DATE_TIME
+				, NULL						AS VALID_END_DATE
+				, @JOB_ID					AS JOB_ID
+				, @JOB_Valid_Start_Date		AS JOB_START_DATE
+				, DESCRIPTION				AS DESCRIPTION
+				, 'EXAMINETICS'				AS ORG1_ID
+				, @org2_TO					AS ORG2_ID
+		FROM
+		(
+			SELECT 	DISTINCT LTRIM(RTRIM(PD.DESCRIPTION)) AS DESCRIPTION
+			FROM dbo.PERSPOSITION PP
+				INNER JOIN dbo.POSITIONDEF PD ON PD.POSITION_ID = PP.POSITION_ID
+				LEFT OUTER JOIN dbo.POSITIONDEF PD1 ON PD1.ORG2_ID = @org2_TO
+											AND LTRIM(RTRIM(PD1.DESCRIPTION)) = LTRIM(RTRIM(PD.DESCRIPTION))
+			WHERE PP.EMPLOYEE_ID = @emp_ID
+				AND PD1.POSITION_ID IS NULL
+		) X
+
+	-- Update Employee's TASKS
+	UPDATE PP
+	SET PP.POSITION_ID = PD1.POSITION_ID
+		, PP.MOD_USR_NAME = 'Emp_MOVE_' + @org2_FROM
+		, PP.MOD_DATE_TIME = GETDATE()
+	FROM dbo.PERSPOSITION PP
+		INNER JOIN dbo.POSITIONDEF PD ON PD.POSITION_ID = PP.POSITION_ID
+		INNER JOIN dbo.POSITIONDEF PD1 ON PD1.ORG2_ID = @org2_TO
+									AND LTRIM(RTRIM(PD1.DESCRIPTION)) = LTRIM(RTRIM(PD.DESCRIPTION))
+									AND PD1.POSITION_ID = (	SELECT MIN(PDi.POSITION_ID ) 
+															FROM dbo.POSITIONDEF PDi 
+															WHERE LTRIM(RTRIM(PDi.DESCRIPTION)) = LTRIM(RTRIM(PD1.DESCRIPTION))
+																AND PDi.ORG2_ID = @org2_TO 
+																AND COALESCE(PDi.VALID_END_DATE, '99991231') > GETDATE())
+	WHERE PP.EMPLOYEE_ID = @emp_ID
+END
+
+--=============================================================================================================
+--	Start CRAFT process (dbo.JOBDEF and  dbo.PERSJOB)
+--=============================================================================================================
+IF EXISTS (	SELECT 1
+			FROM dbo.PERSJOB PJ
+				INNER JOIN dbo.JOBDEF JD ON JD.JOB_ID = PJ.JOB_ID
+				LEFT OUTER JOIN dbo.JOBDEF JD1 ON JD1.T0 = @org2_TO
+											AND LTRIM(RTRIM(JD1.DESCRIPTION)) = LTRIM(RTRIM(JD.DESCRIPTION))
+			WHERE PJ.EMPLOYEE_ID = @emp_ID
+				AND JD1.JOB_ID IS NULL)
+BEGIN
+	-- Insert new JOBS
+	SET @JOB_ID = (SELECT MAX(CONVERT(INT, JOB_ID)) FROM dbo.JOBDEF)
+
+	INSERT INTO dbo.JOBDEF (JOB_ID, VALID_START_DATE, MOD_USR_NAME, MOD_DATE_TIME, VALID_END_DATE, DESCRIPTION, T0)
+		SELECT CONVERT(VARCHAR(12), @JOB_ID + ROW_NUMBER() OVER (ORDER BY DESCRIPTION)) AS JOB_ID
+				, '1900-01-01 00:00:00.000'	AS VALID_START_DATE
+				, 'Emp_MOVE_' + @org2_FROM	AS MOD_USR_NAME
+				, GETDATE()					AS MOD_DATE_TIME
+				, NULL						AS VALID_END_DATE
+				, DESCRIPTION				AS DESCRIPTION
+				, @org2_TO					AS T0
+		FROM
+		(
+			SELECT 	DISTINCT LTRIM(RTRIM(JD.DESCRIPTION)) AS DESCRIPTION
+			FROM dbo.PERSJOB PJ
+				INNER JOIN dbo.JOBDEF JD ON JD.JOB_ID = PJ.JOB_ID
+				LEFT OUTER JOIN dbo.JOBDEF JD1 ON JD1.T0 = @org2_TO
+											AND LTRIM(RTRIM(JD1.DESCRIPTION)) = LTRIM(RTRIM(JD.DESCRIPTION))
+			WHERE PJ.EMPLOYEE_ID = @emp_ID
+				AND JD1.JOB_ID IS NULL
+		) X
+
+	-- Update Employee's JOBS
+	UPDATE PJ
+	SET PJ.JOB_ID = JD1.JOB_ID
+		, PJ.MOD_USR_NAME = 'Emp_MOVE_' + @org2_FROM
+		, PJ.MOD_DATE_TIME = GETDATE()
+	FROM dbo.PERSJOB PJ
+		INNER JOIN dbo.JOBDEF JD ON JD.JOB_ID = PJ.JOB_ID
+		INNER JOIN dbo.JOBDEF JD1 ON JD1.T0 = @org2_TO
+								AND LTRIM(RTRIM(JD1.DESCRIPTION)) = LTRIM(RTRIM(JD.DESCRIPTION))
+								AND JD1.JOB_ID = (	SELECT MIN(JDi.JOB_ID ) 
+													FROM dbo.JOBDEF JDi 
+													WHERE LTRIM(RTRIM(JDi.DESCRIPTION)) = LTRIM(RTRIM(JD1.DESCRIPTION))
+														AND JDi.T0 = @org2_TO 
+														AND COALESCE(JDi.VALID_END_DATE, '99991231') > GETDATE())
+	WHERE PJ.EMPLOYEE_ID = @emp_ID
+END

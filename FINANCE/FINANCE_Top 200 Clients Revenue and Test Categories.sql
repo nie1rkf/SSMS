@@ -1,0 +1,475 @@
+DECLARE @PARM_YR	INT
+SET @PARM_YR = 2020
+
+DECLARE @PARM_START			DATETIME
+DECLARE @PARM_STOP			DATETIME
+SET @PARM_START = '1/1/' + CONVERT(VARCHAR(4), @PARM_YR)
+SET @PARM_STOP = '12/31/' + CONVERT(VARCHAR(4), @PARM_YR)
+
+
+IF OBJECT_ID('tempdb..#TBL_NAVISION') IS NOT NULL
+    DROP TABLE #TBL_NAVISION
+
+CREATE TABLE #TBL_NAVISION
+(
+	ORG2_ID				VARCHAR(12)
+	, ORG2_NAME			VARCHAR(50)
+	, [Covid-19 Virus Test]				INT
+	, [Covid-19 Rapid Test Cassette]	INT
+	, [Covid-19 Cue Rapid Virus Test]	INT
+	, [Covid-19 Saliva Test]			INT
+	, [Vitals: Temperature]				INT
+	, RPR_Revenue		DEC(10,2)
+	, DAY_Unit_Days		DEC(10,1)
+	, HDAY_Unit_Days	DEC(10,1)
+	, DAY_Unit_Count	INT
+	, HDAY_Unit_Count	INT
+	, NUT_Count			INT
+)
+
+IF OBJECT_ID('tempdb..#TBL_TESTS') IS NOT NULL
+    DROP TABLE #TBL_TESTS
+
+CREATE TABLE #TBL_TESTS
+(
+	ORG2_ID			VARCHAR(12)
+	, ORG2_NAME		VARCHAR(50)
+	, EMPLOYEE_ID	INT
+	, BLOODSAMPLE	INT
+	, CLEARANCE		INT
+	, CVISIT		INT
+	, ECG			INT
+	, HEARING		INT
+	, ILOX			INT
+	, RESPFIT		INT
+	, SPIROMETRY	INT
+	, URINESAMPLE	INT
+	, VISION		INT
+	, XRAY			INT
+)
+
+IF EXISTS (	SELECT  * FROM tempdb.dbo.sysobjects O
+			WHERE O.xtype IN ('U')  
+				AND O.id = object_id(N'tempdb..#TBL_TEMP'))
+DROP TABLE #TBL_TEMP;
+
+CREATE TABLE #TBL_TEMP
+(
+	ORG2_ID			VARCHAR(12)
+	, ORG2_NAME		VARCHAR(50)
+	, ORG9_ID		VARCHAR(12)
+	, ORG9_NAME		VARCHAR(50)
+	, Contract_No	VARCHAR(20)
+	, WO_No			VARCHAR(20)
+	, Service_Date	DATETIME
+	, EMPLOYEE_ID	INT
+	, BLOODSAMPLE	INT
+	, CLEARANCE		INT
+	, CVISIT		INT
+	, ECG			INT
+	, HEARING		INT
+	, ILOX			INT
+	, RESPFIT		INT
+	, SPIROMETRY	INT
+	, URINESAMPLE	INT
+	, VISION		INT
+	, XRAY			INT
+	, UNIT_days		DEC(10,2)
+	, OHS_days		DEC(10,2)
+	, Base_Charge	DEC(10,2)
+)
+
+IF EXISTS (	SELECT  * FROM tempdb.dbo.sysobjects O
+			WHERE O.xtype IN ('U')  
+				AND O.id = object_id(N'tempdb..#TBL_FINAL'))
+DROP TABLE #TBL_FINAL;
+
+CREATE TABLE #TBL_FINAL
+(
+	SORT			INT
+	, ORG2_ID		VARCHAR(12)
+	, ORG2_NAME		VARCHAR(50)
+	, ORG9_ID		VARCHAR(12)
+	, ORG9_NAME		VARCHAR(50)
+	, Contract_No	VARCHAR(20)
+	, WO_No			VARCHAR(20)
+	, Service_Date	DATETIME
+	, ORG9_ID_CT	INT
+	, EMPLOYEE_CT	INT
+	, BLOODSAMPLE	INT
+	, CLEARANCE		INT
+	, CVISIT		INT
+	, ECG			INT
+	, HEARING		INT
+	, ILOX			INT
+	, RESPFIT		INT
+	, SPIROMETRY	INT
+	, URINESAMPLE	INT
+	, VISION		INT
+	, XRAY			INT
+	, UNIT_days		DEC(10,2)
+	, OHS_days		DEC(10,2)
+	, Base_Charge	DEC(10,2)
+)
+
+INSERT INTO #TBL_NAVISION
+	SELECT	TOP 200 C.[Company No_]	AS ORG2_ID
+			, C.[Company Name]		AS ORG2_NAME
+			, SUM(CASE WHEN COVID.WOL_No = '2075' THEN COVID.WOL_BestLineItemTotal ELSE 0 END) AS [Covid-19 Virus Test]
+			, SUM(CASE WHEN COVID.WOL_No = '2077' THEN COVID.WOL_BestLineItemTotal ELSE 0 END) AS [Covid-19 Rapid Test Cassette]
+			, SUM(CASE WHEN COVID.WOL_No = '2078' THEN COVID.WOL_BestLineItemTotal ELSE 0 END) AS [Covid-19 Cue Rapid Virus Test]
+			, SUM(CASE WHEN COVID.WOL_No = '2079' THEN COVID.WOL_BestLineItemTotal ELSE 0 END) AS [Covid-19 Saliva Test]
+			, SUM(CASE WHEN COVID.WOL_No = '2390' THEN COVID.WOL_BestLineItemTotal ELSE 0 END) AS [Vitals: Temperature]
+			, SUM(COALESCE(W.Base_Charge, 0))		AS RPR_Revenue
+			, SUM(COALESCE(WOL.DAY_Unit_Days, 0))	AS DAY_Unit_Days
+			, SUM(COALESCE(WOL.HDAY_Unit_Days, 0))	AS HDAY_Unit_Days
+			, SUM(COALESCE(WOL.DAY_Unit_Count, 0))	AS DAY_Unit_Count
+			, SUM(COALESCE(WOL.HDAY_Unit_Count, 0))	AS HDAY_Unit_Count
+			, SUM(COALESCE(NULLIF(WOH.NUT_program, ''), 0)) AS NUT_Count
+	FROM EXM_NAVISION.dbo.[Examinetics$Work Order Header] WOH
+		INNER JOIN EXM_NAVISION.dbo.[Examinetics$Contact] C ON C.No_ = WOH.[Customer No_]
+		INNER JOIN EXM_NAVISION.dbo.uv_WO_Status S ON S.WO_No = WOH.No_
+		LEFT OUTER JOIN
+			(
+				SELECT	[Work Order No_] AS WO_No
+						, SUM([Amount]) AS Base_Charge
+				FROM EXM_NAVISION.dbo.[Examinetics$Work Order Line]
+				WHERE [Billing Option] = 'BILLABLE'
+				GROUP BY [Work Order No_]
+			) W ON W.WO_No = WOH.No_
+		LEFT OUTER JOIN
+			(
+				SELECT	WO_No
+						, SUM(CASE	WHEN WOL_Item LIKE 'DAY-%' OR WOL_Item = 'XRAY MOBILE' THEN WOL_BestLineItemTotal ELSE 0 END) AS DAY_Unit_Days
+						, SUM(CASE	WHEN WOL_Item LIKE 'HDAY-%' THEN WOL_BestLineItemTotal * .5 ELSE 0 END) AS HDAY_Unit_Days
+						, SUM(CASE	WHEN WOL_Item LIKE 'DAY-%' OR WOL_Item = 'XRAY MOBILE' THEN 1 ELSE 0 END) AS DAY_Unit_Count
+						, SUM(CASE	WHEN WOL_Item LIKE 'HDAY-%' THEN 1 ELSE 0 END) AS HDAY_Unit_Count
+				FROM
+				(
+					SELECT	WOH.No_ AS WO_No
+							, S.WO_Status
+							, WOL.Type AS WOL_Type
+							, WOL.No_ AS WOL_Item
+							, ISNULL(	-- if the WO is invoiced or closed and the line has a price, then use the Invoiced or Completed value
+										CASE	WHEN (WOH.Invoiced = 0 AND WOH.Closed = 0) OR (WOL.Price <= 0) THEN NULL
+												WHEN WOL.[No_ Invoiced] > 0 THEN WOL.[No_ Invoiced] 
+												ELSE WOL.[No_ Completed] END 
+										, CASE	WHEN (WOL.[No_ Completed] > 0) THEN WOL.[No_ Completed]
+												WHEN (WOL.[No_ Invoiced] > 0) THEN WOL.[No_ Invoiced]
+												WHEN (WOL.invoice_ready > 0) THEN WOL.invoice_ready
+												WHEN (WOL.[No_ Serviced] > 0) THEN WOL.[No_ Serviced]
+												WHEN (WOL.[No_ Scheduled] > 0) THEN WOL.[No_ Scheduled] ELSE WOL.[No_ Sold]	END) AS WOL_BestLineItemTotal
+							, CHARGE.OHS_day AS Charge_OHS_day
+					FROM EXM_NAVISION.dbo.[Examinetics$Work Order Header] WOH 
+						INNER JOIN EXM_NAVISION.dbo.uv_WO_Status S ON S.WO_No = WOH.No_
+						INNER JOIN EXM_NAVISION.dbo.[Examinetics$Work Order Line] WOL ON WOL.[Work Order No_] = WOH.No_
+						LEFT OUTER JOIN EXM_NAVISION.dbo.[Examinetics$Charge Code] CHARGE ON CHARGE.Code = WOL.No_
+					WHERE S.Service_Date BETWEEN @PARM_START AND @PARM_STOP
+						AND  WOL.Type = 'CHARGE'
+				) T
+				GROUP BY T.WO_No
+			) WOL ON WOL.WO_No = WOH.No_
+		LEFT OUTER JOIN 
+			(
+				--SELECT	WO_No
+				--		, SUM(CASE WHEN WOL_No = '2075' THEN WOL_BestLineItemTotal ELSE 0 END) AS [Covid-19 Virus Test]
+				--		, SUM(CASE WHEN WOL_No = '2077' THEN WOL_BestLineItemTotal ELSE 0 END) AS [Covid-19 Rapid Test Cassette]
+				--		, SUM(CASE WHEN WOL_No = '2078' THEN WOL_BestLineItemTotal ELSE 0 END) AS [Covid-19 Cue Rapid Virus Test]
+				--		, SUM(CASE WHEN WOL_No = '2079' THEN WOL_BestLineItemTotal ELSE 0 END) AS [Covid-19 Saliva Test]
+				--		, SUM(CASE WHEN WOL_No = '2390' THEN WOL_BestLineItemTotal ELSE 0 END) AS [Vitals: Temperature]
+																							 
+				--FROM
+				--(
+					SELECT	WOL.[Work Order No_] AS WO_No
+							, WOL.No_ AS WOL_No
+							--, WOL.Description
+							, CONVERT(INT, COALESCE(	-- if the WO is invoiced or closed and the line has a price, then use the Invoiced or Completed value
+												CASE	WHEN (WOH.Invoiced = 0 AND WOH.Closed = 0) OR (WOL.Price <= 0) THEN NULL
+													ELSE CASE WHEN WOL.[Billing Option] = 'BILLABLE' THEN 
+															CASE WHEN WOL.[No_ Invoiced] > 0 THEN WOL.[No_ Invoiced] 
+																ELSE WOL.[No_ Completed] END END END
+											, CASE	WHEN (WOL.[No_ Completed] > 0) THEN WOL.[No_ Completed]
+													WHEN (WOL.[No_ Invoiced] > 0) THEN WOL.[No_ Invoiced]
+													WHEN (WOL.invoice_ready > 0) THEN WOL.invoice_ready
+													WHEN (WOL.[No_ Serviced] > 0) THEN WOL.[No_ Serviced]
+													WHEN (WOL.[No_ Scheduled] > 0) THEN WOL.[No_ Scheduled] ELSE WOL.[No_ Sold]	END)) AS WOL_BestLineItemTotal									
+						FROM EXM_NAVISION.dbo.[Examinetics$Work Order Header] WOH
+							INNER JOIN EXM_NAVISION.dbo.uv_WO_Status s on s.WO_No = WOH.No_
+							INNER JOIN EXM_NAVISION.dbo.[Examinetics$Work Order Line] WOL on WOL.[Work Order No_] = WOH.No_
+																			and WOL.Type = 'TEST'
+																			AND WOL.No_ IN ('2075', '2077', '2078', '2079', '2390')
+						WHERE WOH.service_type = 'COVID'
+				--) X
+				--WHERE WOL_BestLineItemTotal > 0
+				--GROUP BY WO_No
+			) COVID ON COVID.WO_No = WOH.No_
+	WHERE S.Service_Date BETWEEN @PARM_START AND @PARM_STOP
+		AND S.WO_Status NOT IN ('OPEN', 'LOST', 'CANCELLED')
+		--AND WOH.service_type <> 'COVID' -- IN ('AUDIO', 'COTTON DUST', 'MMP', 'XRAY')
+	GROUP BY C.[Company No_]			
+				, C.[Company Name]
+	ORDER BY RPR_Revenue DESC
+
+--SELECT * FROM #TBL_NAVISION WHERE ORG2_ID = '161466'
+
+INSERT INTO #TBL_TESTS
+	SELECT	T1.ORG2_ID
+			, O2.ORG_NAME			AS ORG2_NAME
+			, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_ID
+			, SUM(BLOODSAMPLE)		AS BLOODSAMPLE
+			, SUM(CLEARANCE)		AS CLEARANCE
+			, SUM(CVISIT)			AS CVISIT
+			, SUM(ECG)				AS ECG
+			, SUM(HEARING)			AS HEARING
+			, SUM(ILOX)				AS ILOX
+			, SUM(RESPFIT)			AS RESPFIT
+			, SUM(SPIROMETRY)		AS SPIROMETRY
+			, SUM(URINESAMPLE)		AS URINESAMPLE
+			, SUM(VISION)			AS VISION
+			, SUM(XRAY)				AS XRAY
+	FROM
+	(
+		SELECT	T.ORG2_ID
+				, T.ORG9_ID
+				, T.WO_No
+				, T.EMPLOYEE_ID
+				, SUM(CASE WHEN T.TEST_CATEGORY = 'BLOODSAMPLE'	THEN 1 ELSE 0 END) AS BLOODSAMPLE
+				, SUM(CASE WHEN T.TEST_CATEGORY = 'CLEARANCE'	THEN 1 ELSE 0 END) AS CLEARANCE
+				, SUM(CASE WHEN T.TEST_CATEGORY = 'CVISIT'		THEN 1 ELSE 0 END) AS CVISIT
+				, SUM(CASE WHEN T.TEST_CATEGORY = 'ECG'			THEN 1 ELSE 0 END) AS ECG
+				, SUM(CASE WHEN T.TEST_CATEGORY = 'HEARING'		THEN 1 ELSE 0 END) AS HEARING
+				, SUM(CASE WHEN T.TEST_CATEGORY = 'ILOX'		THEN 1 ELSE 0 END) AS ILOX
+				, SUM(CASE WHEN T.TEST_CATEGORY = 'RESPFIT'		THEN 1 ELSE 0 END) AS RESPFIT
+				, SUM(CASE WHEN T.TEST_CATEGORY = 'SPIROMETRY'	THEN 1 ELSE 0 END) AS SPIROMETRY
+				, SUM(CASE WHEN T.TEST_CATEGORY = 'URINESAMPLE'	THEN 1 ELSE 0 END) AS URINESAMPLE
+				, SUM(CASE WHEN T.TEST_CATEGORY = 'VISION'		THEN 1 ELSE 0 END) AS VISION
+				, SUM(CASE WHEN T.TEST_CATEGORY = 'XRAY'		THEN 1 ELSE 0 END) AS XRAY
+		FROM	
+		(
+			SELECT	X.ORG2_ID, X.ORG9_ID, X.EMPLOYEE_ID, 'BLOODSAMPLE' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, X.TEST_DATE
+			FROM dbo.BLOODSAMPLE X 
+				INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				INNER JOIN #TBL_NAVISION N ON N.ORG2_ID = X.ORG2_ID
+		
+			UNION ALL
+			SELECT	X.ORG2_ID, X.ORG9_ID, X.EMPLOYEE_ID, 'CLEARANCE' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, X.TEST_DATE
+			FROM dbo.EXM_Clearance X 
+				INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				INNER JOIN #TBL_NAVISION N ON N.ORG2_ID = X.ORG2_ID
+
+			UNION ALL
+			SELECT	X.ORG2_ID, X.ORG9_ID, X.EMPLOYEE_ID, 'CVISIT' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, X.VISIT_DATE
+			FROM dbo.CVISIT X 
+				INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				INNER JOIN #TBL_NAVISION N ON N.ORG2_ID = X.ORG2_ID
+
+			UNION ALL
+			SELECT	X.ORG2_ID, X.ORG9_ID, X.EMPLOYEE_ID, 'ECG' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, X.TEST_DATE
+			FROM dbo.ECG X 
+				INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				INNER JOIN #TBL_NAVISION N ON N.ORG2_ID = X.ORG2_ID
+
+			UNION ALL
+			SELECT	X.ORG2_ID, X.ORG9_ID, X.EMPLOYEE_ID, 'HEARING' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, X.TEST_DATE
+			FROM dbo.HEARING X
+				INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				INNER JOIN #TBL_NAVISION N ON N.ORG2_ID = X.ORG2_ID
+
+			UNION ALL
+			SELECT	X.ORG2_ID, X.ORG9_ID, X.EMPLOYEE_ID, 'ILOX' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, X.TEST_DATE
+			FROM dbo.ILOX X
+				INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				INNER JOIN #TBL_NAVISION N ON N.ORG2_ID = X.ORG2_ID
+
+			UNION ALL
+			SELECT	X.ORG2_ID, X.ORG9_ID, X.EMPLOYEE_ID, 'RESPFIT' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, X.START_DATE
+			FROM dbo.RESPFIT X
+				INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				INNER JOIN #TBL_NAVISION N ON N.ORG2_ID = X.ORG2_ID
+
+			UNION ALL
+			SELECT	X.ORG2_ID, X.ORG9_ID, X.EMPLOYEE_ID, 'SPIROMETRY' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, X.TEST_DATE
+			FROM dbo.SPIROMETRY X
+				INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				INNER JOIN #TBL_NAVISION N ON N.ORG2_ID = X.ORG2_ID
+
+			UNION ALL
+			SELECT	X.ORG2_ID, X.ORG9_ID, X.EMPLOYEE_ID, 'URINESAMPLE' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, X.TEST_DATE
+			FROM dbo.URINESAMPLE X
+				INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				INNER JOIN #TBL_NAVISION N ON N.ORG2_ID = X.ORG2_ID
+
+			UNION ALL
+			SELECT	X.ORG2_ID, X.ORG9_ID, X.EMPLOYEE_ID, 'VISION' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, X.TEST_DATE
+			FROM dbo.VISION X
+				INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				INNER JOIN #TBL_NAVISION N ON N.ORG2_ID = X.ORG2_ID
+	
+			UNION ALL
+			SELECT	X.ORG2_ID, X.ORG9_ID, X.EMPLOYEE_ID, 'XRAY' AS TEST_CATEGORY, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No, X.TEST_DATE
+			FROM dbo.XRAY X
+				INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				INNER JOIN #TBL_NAVISION N ON N.ORG2_ID = X.ORG2_ID
+		) T
+		WHERE T.TEST_DATE BETWEEN @PARM_START AND @PARM_STOP
+		GROUP BY T.ORG2_ID
+				, T.ORG9_ID
+				, T.WO_No
+				, T.EMPLOYEE_ID
+				, T.TEST_CATEGORY
+	) T1
+		INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = T1.ORG2_ID
+	GROUP BY T1.ORG2_ID
+			, O2.ORG_NAME
+
+--	select * from #TBL_TESTS where ORG9_ID = '244441'
+
+SELECT N.ORG2_ID		AS Company_No
+		, N.ORG2_NAME	AS Company_Name
+		, T.EMPLOYEE_ID	AS Employee_CT
+		, T.BLOODSAMPLE	AS Blood
+		, T.CLEARANCE	AS Clearance
+		, T.CVISIT		AS Vitals
+		, T.ECG			AS ECG
+		, T.HEARING		AS Hearing
+		, T.ILOX		AS ILOX
+		, T.RESPFIT		AS RespFit
+		, T.SPIROMETRY	AS PFT
+		, T.URINESAMPLE	AS Urine
+		, T.VISION		AS Vision
+		, T.XRAY		AS XRay
+		, N.[Covid-19 Virus Test]
+		, N.[Covid-19 Rapid Test Cassette]
+		, N.[Covid-19 Cue Rapid Virus Test]
+		, N.[Covid-19 Saliva Test]
+		, N.[Vitals: Temperature]
+		, N.RPR_Revenue
+		, N.DAY_Unit_Days		
+		, N.HDAY_Unit_Days	
+		, N.DAY_Unit_Count	
+		, N.HDAY_Unit_Count
+		, N.NUT_Count
+FROM #TBL_NAVISION N
+	LEFT OUTER JOIN #TBL_TESTS T ON T.ORG2_ID = N.ORG2_ID
+ORDER BY N.RPR_Revenue DESC
+
+
+/*
+INSERT INTO #TBL_FINAL
+	SELECT	3 AS SORT
+			, T.ORG2_ID			
+			, T.ORG2_NAME		
+			, T.ORG9_ID		
+			, T.ORG9_NAME		
+			, NULL AS Contract_No
+			, T.WO_No			
+			, T.Service_Date
+			, NULL AS ORG9_ID_CT	
+			, COUNT(DISTINCT T.EMPLOYEE_ID) AS EMPLOYEE_CT
+			, SUM(T.BLOODSAMPLE)	AS BLOODSAMPLE	
+			, SUM(T.CLEARANCE)		AS CLEARANCE		
+			, SUM(T.CVISIT)			AS CVISIT		
+			, SUM(T.ECG)			AS ECG			
+			, SUM(T.HEARING)		AS HEARING		
+			, SUM(T.ILOX)			AS ILOX			
+			, SUM(T.RESPFIT)		AS RESPFIT		
+			, SUM(T.SPIROMETRY)		AS SPIROMETRY	
+			, SUM(T.URINESAMPLE)	AS URINESAMPLE	
+			, SUM(T.VISION)			AS VISION		
+			, SUM(T.XRAY)			AS XRAY			
+			, N.UNIT_days			AS UNIT_days
+			, N.OHS_days			AS OHS_days
+			, CONVERT(INT, ROUND(((COALESCE(COUNT(DISTINCT T.EMPLOYEE_ID), 0) * 1.0) / WO.EMPLOYEE_CT) * COALESCE(WO.Base_Charge, 0), 0))	AS Base_Charge
+	FROM #TBL_TESTS T
+		LEFT OUTER JOIN #TBL_NAVISION N ON N.ORG9_ID = T.ORG9_ID
+										AND N.WO_No = T.WO_No
+		INNER JOIN
+			(
+				SELECT	T.WO_No
+					, COUNT(EMPLOYEE_ID) AS EMPLOYEE_CT
+					, COALESCE(E.Base_Charge, 0)	AS Base_Charge
+				FROM #TBL_TESTS T
+					INNER JOIN #TBL_NAVISION E ON E.WO_No = T.WO_No
+				GROUP BY T.WO_No
+						, COALESCE(E.Base_Charge, 0)
+			) WO ON WO.WO_No = T.WO_No
+	GROUP BY T.ORG2_ID			
+			, T.ORG2_NAME		
+			, T.ORG9_ID		
+			, T.ORG9_NAME
+			, T.WO_No			
+			, T.Service_Date
+			, N.UNIT_days	
+			, N.OHS_days
+			, WO.EMPLOYEE_CT
+			, WO.Base_Charge
+
+INSERT INTO #TBL_FINAL
+	SELECT	2 AS SORT
+			, T.ORG2_ID			
+			, T.ORG2_NAME		
+			, T.ORG9_ID		
+			, T.ORG9_NAME		
+			, NULL AS Contract_No	
+			, NULL AS WO_No			
+			, NULL AS Service_Date	
+			, NULL AS ORG9_ID_CT	
+			, COUNT(DISTINCT T.EMPLOYEE_ID) AS EMPLOYEE_CT
+			, SUM(T.BLOODSAMPLE)	AS BLOODSAMPLE	
+			, SUM(T.CLEARANCE)		AS CLEARANCE		
+			, SUM(T.CVISIT)			AS CVISIT		
+			, SUM(T.ECG)			AS ECG			
+			, SUM(T.HEARING)		AS HEARING		
+			, SUM(T.ILOX)			AS ILOX			
+			, SUM(T.RESPFIT)		AS RESPFIT		
+			, SUM(T.SPIROMETRY)		AS SPIROMETRY	
+			, SUM(T.URINESAMPLE)	AS URINESAMPLE	
+			, SUM(T.VISION)			AS VISION		
+			, SUM(T.XRAY)			AS XRAY			
+			, (SELECT COALESCE(SUM(UNIT_days), 0)  FROM #TBL_FINAL WHERE ORG9_ID = T.ORG9_ID AND SORT = 3) AS UNIT_days
+			, (SELECT COALESCE(SUM(OHS_days), 0) FROM #TBL_FINAL WHERE ORG9_ID = T.ORG9_ID AND SORT = 3) AS OHS_days
+			, (SELECT COALESCE(SUM(Base_Charge), 0) FROM #TBL_FINAL WHERE ORG9_ID = T.ORG9_ID AND SORT = 3) AS Base_Charge
+	FROM #TBL_TESTS T
+	GROUP BY T.ORG2_ID			
+			, T.ORG2_NAME		
+			, T.ORG9_ID		
+			, T.ORG9_NAME
+
+INSERT INTO #TBL_FINAL
+	SELECT	1 AS SORT
+			, ORG2_ID			
+			, ORG2_NAME		
+			, NULL AS ORG9_ID		
+			, NULL AS ORG9_NAME		
+			, NULL AS Contract_No	
+			, NULL AS WO_No			
+			, NULL AS Service_Date	
+			, COUNT(DISTINCT ORG9_ID) AS ORG9_ID_CT	
+			, COUNT(DISTINCT EMPLOYEE_ID) AS EMPLOYEE_CT
+			, SUM(BLOODSAMPLE)	AS BLOODSAMPLE	
+			, SUM(CLEARANCE)	AS CLEARANCE		
+			, SUM(CVISIT)		AS CVISIT		
+			, SUM(ECG)			AS ECG			
+			, SUM(HEARING)		AS HEARING		
+			, SUM(ILOX)			AS ILOX			
+			, SUM(RESPFIT)		AS RESPFIT		
+			, SUM(SPIROMETRY)	AS SPIROMETRY	
+			, SUM(URINESAMPLE)	AS URINESAMPLE	
+			, SUM(VISION)		AS VISION		
+			, SUM(XRAY)			AS XRAY			
+			, (SELECT SUM(UNIT_days) FROM #TBL_FINAL WHERE SORT = 2) AS UNIT_days
+			, (SELECT SUM(OHS_days) FROM #TBL_FINAL WHERE SORT = 2) AS OHS_days
+			, (SELECT SUM(Base_Charge) FROM #TBL_FINAL WHERE SORT = 2) AS Base_Charge
+	FROM #TBL_TESTS
+	GROUP BY ORG2_ID			
+			, ORG2_NAME		
+
+UPDATE #TBL_FINAL
+SET Contract_No = NULLIF(MIS_Reports.dbo.uf_NAV_Contract_ForDate(ORG9_ID, Service_Date), 'DEFAULT')
+WHERE SORT = 2
+
+SELECT * FROM #TBL_FINAL 
+--where SORT = 3 and WO_No = '393659'
+ORDER BY SORT, ORG9_NAME, SERVICE_DATE
+
+*/

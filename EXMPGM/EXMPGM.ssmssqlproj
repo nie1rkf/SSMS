@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<SqlWorkbenchSqlProject xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Name="EXMPGM">
+  <Items>
+    <LogicalFolder Name="Connections" Type="2" Sorted="true">
+      <Items>
+        <ConnectionNode Name="FRAMAURO\DELTA:TPA\rfrain">
+          <Created>2014-12-11T08:47:56.6694136-06:00</Created>
+          <Type>SQL</Type>
+          <Server>FRAMAURO\DELTA</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB>DataPipe_PROD</InitialDB>
+          <LoginTimeout>15</LoginTimeout>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Queries" Type="0" Sorted="true">
+      <Items>
+        <FileNode Name="EXM_PGM_Rpt1.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:FRAMAURO\DELTA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>FRAMAURO\DELTA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>EXM_PGM_Rpt1.sql</FullPath>
+        </FileNode>
+        <FileNode Name="EXM_PGM_Rpt2.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:FRAMAURO\DELTA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>FRAMAURO\DELTA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>EXM_PGM_Rpt2.sql</FullPath>
+        </FileNode>
+        <FileNode Name="EXM_PGM_Rpt3.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:FRAMAURO\DELTA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>FRAMAURO\DELTA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>EXM_PGM_Rpt3.sql</FullPath>
+        </FileNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Miscellaneous" Type="3" Sorted="true">
+      <Items />
+    </LogicalFolder>
+  </Items>
+</SqlWorkbenchSqlProject>

@@ -1,0 +1,1438 @@
+IF EXISTS (	SELECT  * FROM tempdb.dbo.sysobjects O
+			WHERE O.xtype IN ('U')  
+				AND O.id = object_id(N'tempdb..#TBL_WO_No'))
+DROP TABLE #TBL_WO_No;
+
+CREATE TABLE #TBL_WO_No
+(
+	WO_No					VARCHAR(20)
+	, Ship_To_ContactName	VARCHAR(50)
+	, Company_Name			VARCHAR(50)
+	, ShipToContactEmail	VARCHAR(80)
+
+)
+
+INSERT INTO #TBL_WO_No
+	SELECT	WOH.WO_No
+			, WOH.Ship_To_ContactName
+			, WOH.Company_Name
+			, WOH.ShipToContactEmail
+	FROM EXM_NAVISION.dbo.uv_OnDemand_WO_Header WOH
+		INNER JOIN
+			(
+				SELECT	WO_No
+				FROM EXM_NAVISION.dbo.uv_OnDemand_TestCounts
+				GROUP BY WO_No
+				HAVING  SUM(Tests_Received) > 0
+			) T ON T.WO_No = WOH.WO_No
+
+--================================================================================================================================================
+IF OBJECT_ID('tempdb..#TBL_INITIAL') IS NOT NULL
+	DROP TABLE #TBL_INITIAL
+
+CREATE TABLE #TBL_INITIAL
+(
+	MARKER			VARCHAR(5)
+	, EMPLOYEE_ID	VARCHAR(25)
+	, ORG2_ID		VARCHAR(12)
+	, ORG9_ID		VARCHAR(12)
+	, REG_AGENCY	VARCHAR(20)
+	, EVENT_ID		VARCHAR(20)
+	, BATCH_ID		VARCHAR(20)
+	, TEST_DATE		DATETIME
+	, INT_TEST_DT	DATETIME
+	, INT_TEST_TYPE	VARCHAR(10)
+	, INT_L_STS		BIT
+	, INT_R_STS		BIT
+	, INT_L_PR		BIT
+	, INT_R_PR		BIT
+	, INT_SOURCE	VARCHAR(20)
+	, TWA			DEC(5, 1)
+	, L_10dB		VARCHAR(10)
+	, L_10dB_Age	VARCHAR(10)
+	, L_25dB		VARCHAR(10)
+	, L_25dB_Age	VARCHAR(10)
+	, R_10dB		VARCHAR(10)
+	, R_10dB_Age	VARCHAR(10)
+	, R_25dB		VARCHAR(10)
+	, R_25dB_Age	VARCHAR(10)
+	, Age_Corr		BIT
+)
+
+IF OBJECT_ID('tempdb..#TBL_ANNUALS') IS NOT NULL
+	DROP TABLE #TBL_ANNUALS
+
+CREATE TABLE #TBL_ANNUALS
+(
+	EMPLOYEE_ID		VARCHAR(25)
+	, ORG2_ID		VARCHAR(12)
+	, ORG9_ID		VARCHAR(12)
+	, REG_AGENCY	VARCHAR(20)
+	, EVENT_ID		VARCHAR(20)
+	, BATCH_ID		VARCHAR(20)
+	, TEST_DATE		DATETIME
+	, INT_TEST_DT	DATETIME
+	, INT_TEST_TYPE	VARCHAR(10)
+	, INT_L_STS		BIT
+	, INT_R_STS		BIT
+	, INT_L_PR		BIT
+	, INT_R_PR		BIT
+	, INT_SOURCE	VARCHAR(20)
+	, TWA			DEC(5, 1)
+	, L_10dB		VARCHAR(10)
+	, L_10dB_Age	VARCHAR(10)
+	, L_25dB		VARCHAR(10)
+	, L_25dB_Age	VARCHAR(10)
+	, R_10dB		VARCHAR(10)
+	, R_10dB_Age	VARCHAR(10)
+	, R_25dB		VARCHAR(10)
+	, R_25dB_Age	VARCHAR(10)
+	, Age_Corr		BIT
+)
+
+IF OBJECT_ID('tempdb..#TBL_VAL') IS NOT NULL
+	DROP TABLE #TBL_VAL
+
+CREATE TABLE #TBL_VAL
+(
+	EMPLOYEE_ID		VARCHAR(25)
+	, REG_AGENCY	VARCHAR(20)
+	, INT_TEST_DT	DATETIME
+	, VT_TEST_DT	DATETIME  
+	, VT_TEST_TYPE	VARCHAR(10)
+	, VT_L_STS		BIT
+	, VT_R_STS		BIT
+	, VT_L_PR		BIT
+	, VT_R_PR		BIT
+	, VT_SOURCE		VARCHAR(20)
+	, TWA			DEC(5, 1)
+	, L_10dB		VARCHAR(10)
+	, L_10dB_Age	VARCHAR(10)
+	, L_25dB		VARCHAR(10)
+	, L_25dB_Age	VARCHAR(10)
+	, R_10dB		VARCHAR(10)
+	, R_10dB_Age	VARCHAR(10)
+	, R_25dB		VARCHAR(10)
+	, R_25dB_Age	VARCHAR(10)
+	, Age_Corr		BIT
+)
+
+IF OBJECT_ID('tempdb..#TBL_RETEST') IS NOT NULL
+	DROP TABLE #TBL_RETEST
+
+CREATE TABLE #TBL_RETEST
+(
+	EMPLOYEE_ID		VARCHAR(25)
+	, INT_TEST_DT	DATETIME
+	, RT_TEST_DT	DATETIME  
+	, RT_TEST_TYPE	VARCHAR(10)
+	, RT_L_STS		BIT
+	, RT_R_STS		BIT
+	, RT_L_PR		BIT
+	, RT_R_PR		BIT
+	, RT_SOURCE		VARCHAR(20)
+	, TWA			DEC(5, 1)
+)
+
+IF OBJECT_ID('tempdb..#TBL_FINDINGS') IS NOT NULL
+	DROP TABLE #TBL_FINDINGS
+
+CREATE TABLE #TBL_FINDINGS
+(
+	EMPLOYEE_ID				VARCHAR(25)
+	, INT_TEST_DT			DATETIME
+	, MRI_TEST_DT			DATETIME
+	, Type_ID				INT
+	, Review_Name			VARCHAR(100)
+	, Hearing_Ears_Affected	VARCHAR(5)
+)
+
+IF OBJECT_ID('tempdb..#TBL_REVIEWDATE') IS NOT NULL
+	DROP TABLE #TBL_REVIEWDATE
+
+CREATE TABLE #TBL_REVIEWDATE
+(
+	EMPLOYEE_ID			VARCHAR(25)
+	, MAX_TEST_DT		DATETIME
+	, Last_Review_Date	DATETIME
+)
+
+IF OBJECT_ID('tempdb..#TBL_RB_FLAG') IS NOT NULL
+	DROP TABLE #TBL_RB_FLAG
+
+CREATE TABLE #TBL_RB_FLAG
+(
+	EMPLOYEE_ID	VARCHAR(25)
+	, RB_FLAG		INT
+	, RB_FLAG_BOTH	INT
+	, RB_FLAG_LEFT	INT
+	, RB_FLAG_RIGHT	INT
+)
+
+IF EXISTS (	SELECT  * FROM tempdb.dbo.sysobjects O
+			WHERE O.xtype IN ('U')  
+				AND O.id = object_id(N'tempdb..#TBL_FINAL'))
+DROP TABLE #TBL_FINAL;
+
+CREATE TABLE #TBL_FINAL
+(
+	ORG2_ID				VARCHAR(12)
+	, ORG2_NAME			VARCHAR(50)
+	, ORG9_ID			VARCHAR(12)
+	, ORG9_NAME			VARCHAR(50)
+	, EMPLOYEE_ID		VARCHAR(25)
+	, USE_ID			VARCHAR(25)
+	, USE_ID_VALUE		VARCHAR(25)
+	, LNF_NAME			VARCHAR(250)
+	, WO_NO				VARCHAR(20)
+	, TEST_DATE			DATETIME
+	, TEST_DATETIME		DATETIME
+	, Category			VARCHAR(25)
+	, FollowUp_Sort		INT
+	, FollowUp_Needed	VARCHAR(250)
+)
+
+--=============================================================================================================================================================================================
+INSERT INTO #TBL_INITIAL 
+	SELECT	NULL AS MARKER
+			, EMPLOYEE_ID
+			, ORG2_ID
+			, ORG9_ID
+			, REG_AGENCY
+			, EVENT_ID
+			, BATCH_ID
+			, TEST_DATE
+			, INT_TEST_DT
+			, INT_TEST_TYPE
+			, INT_L_STS
+			, INT_R_STS
+			, INT_L_PR
+			, INT_R_PR
+			, INT_SOURCE
+			, TWA
+			, Left_10dB_Baseline
+			, Left_10dB_Baseline_Age_Corr
+			, Left_25dB_Baseline
+			, Left_25dB_Baseline_Age_Corr
+			, Right_10dB_Baseline
+			, Right_10dB_Baseline_Age_Corr
+			, Right_25dB_Baseline
+			, Right_25dB_Baseline_Age_Corr
+			, Age_Correction_Applied
+	FROM
+	(
+		SELECT	H.EMPLOYEE_ID
+				, ROW_NUMBER() OVER (PARTITION BY H.EMPLOYEE_ID ORDER BY H.EMPLOYEE_ID, H.TEST_DATE + H.TEST_TIME DESC) AS ROWNO
+				, H.ORG2_ID				
+				, H.ORG9_ID				
+				, COALESCE(O9.REGULATORY_AGENCY, O2.REGULATORY_AGENCY, 'OSHA') AS REG_AGENCY
+				, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS EVENT_ID	
+				, B.BATCH_ID
+				, H.TEST_DATE
+				, H.TEST_DATE + H.TEST_TIME AS INT_TEST_DT
+				, H.TEST_TYPE AS INT_TEST_TYPE
+				, COALESCE(EH.Left_STS, 0)	AS INT_L_STS		
+				, COALESCE(EH.Right_STS, 0) AS INT_R_STS		
+				, COALESCE(EH.Left_PR, 0)	AS INT_L_PR		
+				, COALESCE(EH.Right_PR, 0)	AS INT_R_PR		
+				, B.Source_Type AS INT_SOURCE	
+				, H.NOISE_EXPOSURE AS TWA
+				, EH.Left_10dB_Baseline
+				, EH.Left_10dB_Baseline_Age_Corr		
+				, EH.Left_25dB_Baseline
+				, EH.Left_25dB_Baseline_Age_Corr
+				, EH.Right_10dB_Baseline
+				, EH.Right_10dB_Baseline_Age_Corr
+				, EH.Right_25dB_Baseline
+				, EH.Right_25dB_Baseline_Age_Corr
+				, EH.Age_Correction_Applied
+	FROM dbo.HEARING H
+		INNER JOIN dbo.EXM_Hearing EH	ON EH.EMPLOYEE_ID = H.EMPLOYEE_ID
+										AND	EH.TEST_DATE = H.TEST_DATE
+										AND EH.TEST_TIME = H.TEST_TIME
+		INNER JOIN dbo.BATCH B 
+				INNER JOIN #TBL_WO_No W ON W.WO_No = B.WO_No
+			ON B.BATCH_ID = H.BATCH_ID
+		INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = H.ORG2_ID
+		LEFT OUTER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = H.ORG9_ID
+	WHERE ((EH.Left_STS = 1 OR EH.Right_STS = 1) 
+			OR ((EH.Left_STS = 0 AND EH.Right_STS = 0) AND ((EH.Left_PR = 1 OR EH.Right_PR = 1) AND COALESCE(O9.REGULATORY_AGENCY, O2.REGULATORY_AGENCY, 'OSHA') = 'MSHA')))
+		AND TEST_TYPE ='A'
+	) T
+	WHERE ROWNO = 1
+
+-- Get the remaining most recent test that were not initially queried
+INSERT INTO #TBL_INITIAL 
+	SELECT	NULL AS MARKER
+			, EMPLOYEE_ID
+			, ORG2_ID
+			, ORG9_ID
+			, REG_AGENCY
+			, EVENT_ID
+			, BATCH_ID
+			, TEST_DATE
+			, INT_TEST_DT
+			, INT_TEST_TYPE
+			, INT_L_STS
+			, INT_R_STS
+			, INT_L_PR
+			, INT_R_PR
+			, INT_SOURCE
+			, TWA
+			, Left_10dB_Baseline
+			, Left_10dB_Baseline_Age_Corr
+			, Left_25dB_Baseline
+			, Left_25dB_Baseline_Age_Corr
+			, Right_10dB_Baseline
+			, Right_10dB_Baseline_Age_Corr
+			, Right_25dB_Baseline
+			, Right_25dB_Baseline_Age_Corr
+			, Age_Correction_Applied
+	FROM
+	(
+		SELECT	H.EMPLOYEE_ID
+				, ROW_NUMBER() OVER (PARTITION BY H.EMPLOYEE_ID ORDER BY H.EMPLOYEE_ID, H.TEST_DATE + H.TEST_TIME) AS ROWNO
+				, H.ORG2_ID				
+				, H.ORG9_ID				
+				, COALESCE(O9.REGULATORY_AGENCY, O2.REGULATORY_AGENCY, 'OSHA') AS REG_AGENCY
+				, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS EVENT_ID	
+				, B.BATCH_ID
+				, H.TEST_DATE
+				, H.TEST_DATE + H.TEST_TIME AS INT_TEST_DT
+				, H.TEST_TYPE AS INT_TEST_TYPE
+				, COALESCE(EH.Left_STS, 0)	AS INT_L_STS		
+				, COALESCE(EH.Right_STS, 0) AS INT_R_STS		
+				, COALESCE(EH.Left_PR, 0)	AS INT_L_PR		
+				, COALESCE(EH.Right_PR, 0)	AS INT_R_PR		
+				, B.Source_Type AS INT_SOURCE	
+				, H.NOISE_EXPOSURE AS TWA
+				, EH.Left_10dB_Baseline
+				, EH.Left_10dB_Baseline_Age_Corr		
+				, EH.Left_25dB_Baseline
+				, EH.Left_25dB_Baseline_Age_Corr
+				, EH.Right_10dB_Baseline
+				, EH.Right_10dB_Baseline_Age_Corr
+				, EH.Right_25dB_Baseline
+				, EH.Right_25dB_Baseline_Age_Corr
+				, EH.Age_Correction_Applied
+	FROM dbo.HEARING H
+		INNER JOIN dbo.EXM_Hearing EH	ON EH.EMPLOYEE_ID = H.EMPLOYEE_ID
+										AND	EH.TEST_DATE = H.TEST_DATE
+										AND EH.TEST_TIME = H.TEST_TIME
+		INNER JOIN dbo.BATCH B 
+				INNER JOIN #TBL_WO_No W ON W.WO_No = B.WO_No
+			ON B.BATCH_ID = H.BATCH_ID
+		INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = H.ORG2_ID
+		LEFT OUTER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = H.ORG9_ID
+	WHERE ((EH.Left_STS = 1 OR EH.Right_STS = 1) 
+			OR ((EH.Left_STS = 0 AND EH.Right_STS = 0) AND ((EH.Left_PR = 1 OR EH.Right_PR = 1) AND COALESCE(O9.REGULATORY_AGENCY, O2.REGULATORY_AGENCY, 'OSHA') = 'MSHA')))
+		AND TEST_TYPE IN ('B','P','H','T','O','R')
+		AND H.EMPLOYEE_ID NOT IN (SELECT DISTINCT EMPLOYEE_ID FROM #TBL_INITIAL)
+	) T
+	WHERE ROWNO = 1
+
+--	SELECT * FROM #TBL_INITIAL WHERE employee_id = '2761075' --@PARM_INTERNALID
+--=============================================================================================================================================================================================
+-- If there are any TEST_TYPE = 'R' in the Initial Tests, delete any future tests within the date range where TEST_TYPE IN (B, P, A, H, T, O) that show NO STS
+DELETE 
+FROM #TBL_INITIAL
+WHERE EMPLOYEE_ID IN (
+	SELECT	DISTINCT EMPLOYEE_ID
+	FROM
+	(
+		SELECT	H.EMPLOYEE_ID
+				, ROW_NUMBER() OVER (PARTITION BY H.EMPLOYEE_ID ORDER BY H.EMPLOYEE_ID, H.TEST_DATE + H.TEST_TIME DESC) AS ROWNO
+		FROM dbo.HEARING H
+			INNER JOIN dbo.EXM_Hearing EXM	ON EXM.EMPLOYEE_ID = H.EMPLOYEE_ID
+											AND	EXM.TEST_DATE = H.TEST_DATE
+											AND EXM.TEST_TIME = H.TEST_TIME
+			INNER JOIN #TBL_INITIAL V ON V.EMPLOYEE_ID = H.EMPLOYEE_ID
+									AND V.INT_TEST_TYPE IN ('R')
+		WHERE H.TEST_DATE + H.TEST_TIME > V.INT_TEST_DT AND H.TEST_DATE + H.TEST_TIME < (SELECT MAX(TEST_DATE) FROM #TBL_INITIAL)
+			AND H.TEST_TYPE IN ('B','P','A','H','T','O')
+			AND (Left_STS = 0 AND Right_STS = 0)
+	) T
+	WHERE ROWNO = 1)
+
+ 	--SELECT * FROM #TBL_INITIAL WHERE employee_id = '14736478'
+
+-- If any TEST_TYPE = 'R' in #TBL_INITIAL, then look backward to find the next annual test date to insert into #TBL_INITIAL.
+INSERT INTO #TBL_ANNUALS
+	SELECT	EMPLOYEE_ID
+			, ORG2_ID
+			, ORG9_ID
+			, REG_AGENCY
+			, EVENT_ID
+			, BATCH_ID
+			, TEST_DATE
+			, INT_TEST_DT
+			, INT_TEST_TYPE
+			, INT_L_STS
+			, INT_R_STS
+			, INT_L_PR
+			, INT_R_PR
+			, INT_SOURCE
+			, TWA
+			, Left_10dB_Baseline
+			, Left_10dB_Baseline_Age_Corr
+			, Left_25dB_Baseline
+			, Left_25dB_Baseline_Age_Corr
+			, Right_10dB_Baseline
+			, Right_10dB_Baseline_Age_Corr
+			, Right_25dB_Baseline
+			, Right_25dB_Baseline_Age_Corr
+			, Age_Correction_Applied
+	FROM
+	(
+		SELECT	H.EMPLOYEE_ID
+				, ROW_NUMBER() OVER (PARTITION BY H.EMPLOYEE_ID ORDER BY H.EMPLOYEE_ID, H.TEST_DATE + H.TEST_TIME DESC) AS ROWNO
+				, H.ORG2_ID				
+				, H.ORG9_ID				
+				, I.REG_AGENCY
+				, COALESCE(WO_No, 'B' + B.BATCH_ID) AS EVENT_ID	
+				, B.BATCH_ID
+				, H.TEST_DATE
+				, H.TEST_DATE + H.TEST_TIME AS INT_TEST_DT
+				, H.TEST_TYPE AS INT_TEST_TYPE
+				, Left_STS AS INT_L_STS		
+				, Right_STS AS INT_R_STS		
+				, Left_PR AS INT_L_PR		
+				, Right_PR AS INT_R_PR		
+				, B.Source_Type AS INT_SOURCE	
+				, NOISE_EXPOSURE AS TWA
+				, EH.Left_10dB_Baseline
+				, EH.Left_10dB_Baseline_Age_Corr		
+				, EH.Left_25dB_Baseline
+				, EH.Left_25dB_Baseline_Age_Corr
+				, EH.Right_10dB_Baseline
+				, EH.Right_10dB_Baseline_Age_Corr
+				, EH.Right_25dB_Baseline
+				, EH.Right_25dB_Baseline_Age_Corr
+				, EH.Age_Correction_Applied
+		FROM dbo.HEARING H
+			INNER JOIN dbo.EXM_Hearing EH	ON EH.EMPLOYEE_ID = H.EMPLOYEE_ID
+											AND	EH.TEST_DATE = H.TEST_DATE
+											AND EH.TEST_TIME = H.TEST_TIME
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = H.BATCH_ID
+			INNER JOIN #TBL_INITIAL I ON I.EMPLOYEE_ID = H.EMPLOYEE_ID
+									AND I.INT_TEST_TYPE IN ('R')
+		WHERE H.TEST_TYPE IN ('B','P','A','H','T','O')
+			AND H.TEST_DATE + H.TEST_TIME < I.INT_TEST_DT
+	) T
+	WHERE ROWNO = 1
+
+--SELECT * FROM #TBL_ANNUALS WHERE employee_id = '1061035'
+
+INSERT INTO #TBL_RETEST
+	SELECT	I.EMPLOYEE_ID
+			, A.INT_TEST_DT	
+			, I.INT_TEST_DT		AS RT_TEST_DT
+			, I.INT_TEST_TYPE	AS RT_TEST_TYPE
+			, I.INT_L_STS		AS RT_L_STS
+			, I.INT_R_STS		AS RT_R_STS
+			, I.INT_L_PR		AS RT_L_PR
+			, I.INT_R_PR		AS RT_R_PR
+			, I.INT_SOURCE		AS RT_SOURCE
+			, I.TWA
+	FROM #TBL_INITIAL I
+		INNER JOIN #TBL_ANNUALS A ON A.EMPLOYEE_ID = I.EMPLOYEE_ID
+		INNER JOIN dbo.HEARING H 
+		
+			ON H.EMPLOYEE_ID = I.EMPLOYEE_ID
+	WHERE I.INT_TEST_TYPE = 'R'
+		AND YEAR(A.INT_TEST_DT) = YEAR(A.INT_TEST_DT) - 1
+		AND YEAR(H.TEST_DATE) = YEAR(GETDATE())
+		AND H.TEST_TYPE IN ('B','P','A','H','T','O')
+
+DELETE FROM #TBL_INITIAL WHERE INT_TEST_TYPE = 'R'
+
+INSERT INTO #TBL_INITIAL
+	SELECT	NULL AS MARKER
+			, EMPLOYEE_ID
+			, ORG2_ID
+			, ORG9_ID
+			, REG_AGENCY
+			, EVENT_ID
+			, BATCH_ID
+			, TEST_DATE
+			, INT_TEST_DT
+			, INT_TEST_TYPE
+			, INT_L_STS
+			, INT_R_STS
+			, INT_L_PR
+			, INT_R_PR
+			, INT_SOURCE
+			, TWA
+			, L_10dB
+			, L_10dB_Age
+			, L_25dB
+			, L_25dB_Age
+			, R_10dB
+			, R_10dB_Age
+			, R_25dB
+			, R_25dB_Age
+			, Age_Corr
+	FROM #TBL_ANNUALS
+
+--	Ticket 64392 
+--	If any TEST_TYPE = 'R' in #TBL_INITIAL, then look foreward to find the next annual test date to insert into #TBL_INITIAL.
+--	In the case there is another SHIFT in future testing within that date range 
+--	This may cause multiple line entries for the individual.
+INSERT INTO #TBL_INITIAL
+	SELECT	NULL AS MARKER
+			, EMPLOYEE_ID
+			, ORG2_ID
+			, ORG9_ID
+			, REG_AGENCY
+			, EVENT_ID
+			, BATCH_ID
+			, TEST_DATE
+			, INT_TEST_DT
+			, INT_TEST_TYPE
+			, INT_L_STS
+			, INT_R_STS
+			, INT_L_PR
+			, INT_R_PR
+			, INT_SOURCE
+			, TWA
+			, Left_10dB_Baseline
+			, Left_10dB_Baseline_Age_Corr
+			, Left_25dB_Baseline
+			, Left_25dB_Baseline_Age_Corr
+			, Right_10dB_Baseline
+			, Right_10dB_Baseline_Age_Corr
+			, Right_25dB_Baseline
+			, Right_25dB_Baseline_Age_Corr
+			, Age_Correction_Applied
+	FROM
+	(
+		SELECT	H.EMPLOYEE_ID
+				, ROW_NUMBER() OVER (PARTITION BY H.EMPLOYEE_ID ORDER BY H.EMPLOYEE_ID, H.TEST_DATE + H.TEST_TIME DESC) AS ROWNO
+				, H.ORG2_ID				
+				, H.ORG9_ID				
+				, I.REG_AGENCY
+				, COALESCE(WO_No, 'B' + B.BATCH_ID) AS EVENT_ID	
+				, B.BATCH_ID
+				, H.TEST_DATE
+				, H.TEST_DATE + H.TEST_TIME AS INT_TEST_DT
+				, H.TEST_TYPE AS INT_TEST_TYPE
+				, Left_STS AS INT_L_STS		
+				, Right_STS AS INT_R_STS		
+				, Left_PR AS INT_L_PR		
+				, Right_PR AS INT_R_PR		
+				, B.Source_Type AS INT_SOURCE	
+				, NOISE_EXPOSURE AS TWA
+				, EH.Left_10dB_Baseline
+				, EH.Left_10dB_Baseline_Age_Corr		
+				, EH.Left_25dB_Baseline
+				, EH.Left_25dB_Baseline_Age_Corr
+				, EH.Right_10dB_Baseline
+				, EH.Right_10dB_Baseline_Age_Corr
+				, EH.Right_25dB_Baseline
+				, EH.Right_25dB_Baseline_Age_Corr
+				, EH.Age_Correction_Applied
+		FROM dbo.HEARING H
+			INNER JOIN dbo.EXM_Hearing EH	ON EH.EMPLOYEE_ID = H.EMPLOYEE_ID
+											AND	EH.TEST_DATE = H.TEST_DATE
+											AND EH.TEST_TIME = H.TEST_TIME
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = H.BATCH_ID
+			INNER JOIN #TBL_INITIAL I ON I.EMPLOYEE_ID = H.EMPLOYEE_ID
+									AND YEAR(I.INT_TEST_DT) = YEAR(I.INT_TEST_DT) - 1
+									AND I.INT_TEST_TYPE = 'R'
+		WHERE YEAR(H.TEST_DATE) = YEAR(GETDATE())
+			AND (Left_STS = 1 OR Right_STS = 1)
+			AND TEST_TYPE IN ('B','P','A','H','T','O')
+	) T
+	WHERE ROWNO = 1
+
+-- Update record to show it already has a Retest associated with it and will not need to find one later
+UPDATE I
+SET MARKER = '*'
+FROM #TBL_INITIAL I
+	INNER JOIN #TBL_RETEST R ON R.EMPLOYEE_ID = I.EMPLOYEE_ID
+						AND R.INT_TEST_DT = I.INT_TEST_DT
+
+--SELECT * FROM #TBL_INITIAL WHERE EMPLOYEE_ID = @PARM_INTERNALID
+
+--=============================================================================================================================================================================================
+-- Get Validation test after the initial test
+-- Validation Test are only counted if within 24 hrs of the Initial Test
+INSERT INTO #TBL_VAL
+	SELECT	EMPLOYEE_ID
+			, REG_AGENCY
+			, INT_TEST_DT
+			, VT_TEST_DT
+			, VT_TEST_TYPE
+			, VT_L_STS
+			, VT_R_STS
+			, VT_L_PR
+			, VT_R_PR
+			, VT_SOURCE
+			, TWA
+			, L_10dB	
+			, L_10dB_Age
+			, L_25dB	
+			, L_25dB_Age
+			, R_10dB	
+			, R_10dB_Age
+			, R_25dB	
+			, R_25dB_Age
+			, Age_Corr	
+	FROM
+	(
+		SELECT	H.EMPLOYEE_ID
+				, I.REG_AGENCY
+				, ROW_NUMBER() OVER (PARTITION BY H.EMPLOYEE_ID ORDER BY H.EMPLOYEE_ID, H.TEST_DATE + H.TEST_TIME DESC) AS ROWNO
+				, I.INT_TEST_DT						AS INT_TEST_DT
+				, H.TEST_DATE + H.TEST_TIME			AS VT_TEST_DT
+				, H.TEST_TYPE						AS VT_TEST_TYPE
+				, EXM.Left_STS						AS VT_L_STS
+				, EXM.Right_STS						AS VT_R_STS
+				, EXM.Left_PR						AS VT_L_PR
+				, EXM.Right_PR						AS VT_R_PR
+				, B.Source_Type						AS VT_SOURCE
+				, H.NOISE_EXPOSURE					AS TWA
+				, EXM.Left_10dB_Baseline			AS L_10dB
+				, EXM.Left_10dB_Baseline_Age_Corr	AS L_10dB_Age
+				, EXM.Left_25dB_Baseline			AS L_25dB
+				, EXM.Left_25dB_Baseline_Age_Corr	AS L_25dB_Age
+				, EXM.Right_10dB_Baseline			AS R_10dB
+				, EXM.Right_10dB_Baseline_Age_Corr	AS R_10dB_Age
+				, EXM.Right_25dB_Baseline			AS R_25dB
+				, EXM.Right_25dB_Baseline_Age_Corr	AS R_25dB_Age
+				, EXM.Age_Correction_Applied		AS Age_Corr
+		FROM dbo.HEARING H
+			INNER JOIN dbo.EXM_Hearing EXM	ON EXM.EMPLOYEE_ID = H.EMPLOYEE_ID
+											AND	EXM.TEST_DATE = H.TEST_DATE
+											AND EXM.TEST_TIME = H.TEST_TIME
+			INNER JOIN #TBL_INITIAL I ON I.EMPLOYEE_ID = H.EMPLOYEE_ID
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = H.BATCH_ID
+		WHERE	H.TEST_TYPE IN ('V')
+			AND H.TEST_DATE + H.TEST_TIME BETWEEN I.INT_TEST_DT AND DATEADD(HH, 24, I.INT_TEST_DT)
+	) T
+	WHERE ROWNO = 1
+
+--SELECT * FROM #TBL_VAL WHERE employee_id = '15674675'
+
+--=============================================================================================================================================================================================
+-- If Test Type = 'R' does not exist
+-- Get Retest after the Validation test, even if the TEST_TYPE <> 'R' but as least 13 months out
+-- Always look at the last test in the date range (other than B or X) 
+INSERT INTO #TBL_RETEST
+	SELECT	EMPLOYEE_ID
+			, INT_TEST_DT
+			, RT_TEST_DT
+			, RT_TEST_TYPE
+			, RT_L_STS
+			, RT_R_STS
+			, RT_L_PR
+			, RT_R_PR
+			, RT_SOURCE
+			, TWA
+	FROM
+	(
+		SELECT	H.EMPLOYEE_ID
+				, ROW_NUMBER() OVER (PARTITION BY H.EMPLOYEE_ID ORDER BY H.EMPLOYEE_ID, H.TEST_DATE + H.TEST_TIME DESC) AS ROWNO
+				, I.INT_TEST_DT
+				, V.VT_TEST_DT
+				, H.TEST_DATE + H.TEST_TIME AS RT_TEST_DT
+				, H.TEST_TYPE AS RT_TEST_TYPE
+				, EXM.Left_STS AS RT_L_STS
+				, EXM.Right_STS AS RT_R_STS
+				, EXM.Left_PR AS RT_L_PR
+				, EXM.Right_PR AS RT_R_PR
+				, B.Source_Type AS RT_SOURCE
+				, H.NOISE_EXPOSURE AS TWA
+		FROM dbo.HEARING H
+			INNER JOIN dbo.EXM_Hearing EXM	ON EXM.EMPLOYEE_ID = H.EMPLOYEE_ID
+											AND	EXM.TEST_DATE = H.TEST_DATE
+											AND EXM.TEST_TIME = H.TEST_TIME
+			INNER JOIN #TBL_INITIAL I ON I.EMPLOYEE_ID = H.EMPLOYEE_ID
+			LEFT OUTER JOIN #TBL_VAL V ON V.EMPLOYEE_ID = I.EMPLOYEE_ID
+									AND V.INT_TEST_DT = I.INT_TEST_DT
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = H.BATCH_ID
+		WHERE H.TEST_DATE + H.TEST_TIME > COALESCE(V.VT_TEST_DT, I.INT_TEST_DT)
+			AND H.TEST_DATE <= CONVERT(DATETIME, CONVERT(DATE, GETDATE()))
+--			AND TEST_TYPE = 'R'  --  3/18/2013 - Look for test types R subsequent to the initial test date.  If there are test types R, use the last test type R in the date range to determine the Retest Date and Retest Results. 
+--			AND TEST_TYPE IN ('V','R')  --  5/20/2013 - A change in the original criteria to - Look for test types R subsequent to the initial test date.  If there are test types R, use the last test type R OR TEST TYPE V in the date range to determine the Retest Date and Retest Results. 
+--			AND TEST_TYPE NOT IN ('X') -- 5/23/2013 - A change NOW to include any test type as a retest with the exception of "X"
+--			AND TEST_TYPE NOT IN ('A', 'B', 'X') -- 6/26/2013 - Always look at the last test in the date range (other than A,B, or X) per Cindy
+--			AND ((VT_L_STS = 1 OR VT_R_STS = 1 OR VT_L_PR = 1 OR VT_R_PR = 1) OR VT_TEST_DT IS NULL) -- 6/26/2013 - Always look at the last test in the date range (other than A,B, or X)
+			AND H.TEST_TYPE NOT IN ('B', 'X') -- 10/14/2013 - Change back to look at the last test in the date range (other than B, or X) per ticket 11295
+			AND I.MARKER IS NULL
+	) T
+	WHERE ROWNO = 1
+
+-- select * from #TBL_RETEST where EMPLOYEE_ID = '15674675'
+
+-- If there is no other test in the date range after the initial and/or validation test, get the Retest after the Validation test, 
+-- even if the TEST_TYPE <> R (but not TEST_TYPE = X) that is as least 13 months out from the Validation or Initial test dates
+INSERT INTO #TBL_RETEST
+	SELECT	EMPLOYEE_ID
+			, INT_TEST_DT
+			, RT_TEST_DT
+			, RT_TEST_TYPE
+			, RT_L_STS
+			, RT_R_STS
+			, RT_L_PR
+			, RT_R_PR
+			, RT_SOURCE
+			, TWA
+	FROM
+	(
+		SELECT	H.EMPLOYEE_ID
+				, ROW_NUMBER() OVER (PARTITION BY H.EMPLOYEE_ID ORDER BY H.EMPLOYEE_ID, H.TEST_DATE + H.TEST_TIME DESC) AS ROWNO
+				, I.INT_TEST_DT
+				, INT_RB_FLAG
+				, VT_RB_FLAG
+				, H.TEST_DATE + H.TEST_TIME AS RT_TEST_DT
+				, H.TEST_TYPE AS RT_TEST_TYPE
+				, Left_STS AS RT_L_STS
+				, Right_STS AS RT_R_STS
+				, Left_PR AS RT_L_PR
+				, Right_PR AS RT_R_PR
+				, Source_Type AS RT_SOURCE
+				, NOISE_EXPOSURE AS TWA
+
+		FROM dbo.HEARING H
+			INNER JOIN dbo.EXM_Hearing EXM	ON EXM.EMPLOYEE_ID = H.EMPLOYEE_ID
+											AND	EXM.TEST_DATE = H.TEST_DATE
+											AND EXM.TEST_TIME = H.TEST_TIME
+			INNER JOIN 
+				(
+					SELECT	EMPLOYEE_ID
+							, INT_TEST_DT
+							, CASE WHEN (((L_10dB = 'RB' AND REG_AGENCY IN ('OSHA', 'FRA')) OR (L_25dB = 'RB' AND REG_AGENCY = 'MSHA') OR (R_10dB = 'RB' AND REG_AGENCY IN ('OSHA', 'FRA')) OR (R_25dB = 'RB' AND REG_AGENCY = 'MSHA')) AND Age_Corr = 0)
+									OR (((L_10dB_Age = 'RB' AND REG_AGENCY IN ('OSHA', 'FRA')) OR (L_25dB_Age = 'RB' AND REG_AGENCY = 'MSHA') OR (R_10dB_Age = 'RB' AND REG_AGENCY IN ('OSHA', 'FRA')) OR (R_25dB_Age = 'RB' AND REG_AGENCY = 'MSHA')) AND Age_Corr = 1) 
+								THEN 1 END AS INT_RB_FLAG
+							, MARKER
+					FROM #TBL_INITIAL
+				) I ON I.EMPLOYEE_ID = H.EMPLOYEE_ID	
+			LEFT OUTER JOIN 
+				(
+					SELECT	EMPLOYEE_ID
+							, VT_TEST_DT
+							, VT_L_STS
+							, VT_R_STS
+							, VT_L_PR
+							, VT_R_PR
+							, CASE WHEN (((L_10dB = 'RB' AND REG_AGENCY IN ('OSHA', 'FRA')) OR (L_25dB = 'RB' AND REG_AGENCY = 'MSHA') OR (R_10dB = 'RB' AND REG_AGENCY IN ('OSHA', 'FRA')) OR (R_25dB = 'RB' AND REG_AGENCY = 'MSHA')) AND Age_Corr = 0)
+									OR (((L_10dB_Age = 'RB' AND REG_AGENCY IN ('OSHA', 'FRA')) OR (L_25dB_Age = 'RB' AND REG_AGENCY = 'MSHA') OR (R_10dB_Age = 'RB' AND REG_AGENCY IN ('OSHA', 'FRA')) OR (R_25dB_Age = 'RB' AND REG_AGENCY = 'MSHA')) AND Age_Corr = 1) 
+								THEN 1 END AS VT_RB_FLAG
+					FROM #TBL_VAL
+				) V ON V.EMPLOYEE_ID = H.EMPLOYEE_ID
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = H.BATCH_ID
+		WHERE H.TEST_DATE + H.TEST_TIME > COALESCE(V.VT_TEST_DT, I.INT_TEST_DT)
+			AND H.TEST_DATE + H.TEST_TIME <= COALESCE(DATEADD(MONTH, 13, V.VT_TEST_DT), DATEADD(MONTH, 13, I.INT_TEST_DT))
+			AND H.TEST_TYPE NOT IN ('X') -- 3/18/2013 - If there are no test types R subsequent to the initial test date, look for the last test 13 months out from the initial test date – this date will be the Retest Date
+			AND (((V.VT_L_STS = 1 OR V.VT_R_STS = 1 OR V.VT_L_PR = 1 OR V.VT_R_PR = 1) OR V.VT_TEST_DT IS NULL) 
+				OR COALESCE(VT_RB_FLAG, INT_RB_FLAG) = 1)	-- 2/23/2016 - Per Cassie - If the employee does have a Validation test but there are no Shifts look for RB's in the Initial and Validation tests 
+															-- to query for other tests up to 13 months out from the COALESCE(Validation, Initial) dates
+			AND I.MARKER IS NULL
+	) T
+	WHERE ROWNO = 1
+		AND EMPLOYEE_ID NOT IN (SELECT DISTINCT EMPLOYEE_ID FROM #TBL_RETEST)
+
+ --	select * from #TBL_RETEST WHERE employee_id = '15674675'
+
+--=============================================================================================================================================================================================
+-- Get MAX Medical Review Findings
+/*
+32 - Not Recordable/Reportable based on Examinetics determination
+34 - Not recordable/reportable based on outside determination
+39 - Workplace Noise Exposure Insufficient to Cause Shift
+47 - Not Recordable/Reportable due to audiogram configuration
+48 - Work relatedness cannot be ruled out
+49 - Recordable/reportable pending additional information
+53 - Work relatedness was not ruled out (outside source) 
+54 - Recordable Shift Repealed by Baseline Revision
+55 - Standard Threshold Shift (STS) Repealed by Baseline Revision
+57 - Recordable/reportable pending receipt of retest
+58 - Recordable/reportable pending receipt of valid retest
+59 - Recordable/reportable pending receipt of workplace noise exposure levels for this employee
+60 - Recordable/reportable pending earwax removal and retest for this employee
+61 - Recordable/reportable pending receipt of historical hearing test data for this employee
+62 - Recordable Shift - Logged
+63 - Recordable Shift - Did Not Log
+*/
+INSERT INTO #TBL_FINDINGS
+	SELECT  MR.EMPLOYEE_ID
+			, RF.INT_TEST_DT
+			, MAX(MR.TEST_DATE + MR.TEST_TIME) AS TEST_DATETIME
+			, MR.Type_ID
+			, MRT.Review_Type_Name
+			, MIN(MR.Hearing_Ears_Affected) AS Hearing_Ears_Affected
+	FROM dbo.EXM_MedicalReviewIssues MR
+		INNER JOIN dbo.EXM_MedicalReviewFindings MF ON MF.REVIEW_ISSUE_ID = MR.ISSUE_ID
+		INNER JOIN dbo.EXM_MedicalReviewIssueTypes MRT ON MRT.Review_Type_Id = MR.Type_ID
+		INNER JOIN
+			(
+				SELECT	 EMPLOYEE_ID	
+						, INT_TEST_DT
+						, MIN(TEST_DT) AS MIN_TEST_DT
+						, MAX(TEST_DT) AS MAX_TEST_DT
+				FROM
+				(
+					SELECT	EMPLOYEE_ID, INT_TEST_DT AS INT_TEST_DT, INT_TEST_DT AS TEST_DT
+					FROM #TBL_INITIAL
+					UNION ALL
+					SELECT	EMPLOYEE_ID, INT_TEST_DT AS INT_TEST_DT, VT_TEST_DT AS TEST_DT
+					FROM #TBL_VAL
+					UNION ALL
+					SELECT	EMPLOYEE_ID, INT_TEST_DT AS INT_TEST_DT, RT_TEST_DT AS TEST_DT
+					FROM #TBL_RETEST
+				) T
+				GROUP BY EMPLOYEE_ID
+						, INT_TEST_DT
+			) RF ON MR.EMPLOYEE_ID = RF.EMPLOYEE_ID
+				AND MR.TEST_DATE + MR.TEST_TIME >= RF.MIN_TEST_DT
+				AND MR.TEST_DATE + MR.TEST_TIME <= RF.MAX_TEST_DT
+	WHERE MR.review_category_id = 15
+		AND MR.Type_ID IN (32, 34, 39, 47, 48, 49, 53, 57, 58, 59, 60, 61, 62, 63) 
+		AND MF.REVIEW_ACTION = 2 
+		AND MF.REVIEW_STATUS = 2
+	GROUP BY MR.EMPLOYEE_ID
+			, RF.INT_TEST_DT
+			, MR.Type_ID
+			, MRT.Review_Type_Name
+
+--	SELECT * FROM #TBL_FINDINGS WHERE employee_id = '19402348'
+
+--===========================================================================================================================
+-- RKF - 11/16/2015 - Get the latest Review Date per WHD Ticket 62774
+--===========================================================================================================================
+INSERT INTO #TBL_REVIEWDATE
+	SELECT	X.EMPLOYEE_ID
+			, X.MAX_TEST_DT
+			, CONVERT(DATE, MAX(MRF.Review_Date)) AS Last_Review_Date
+	FROM
+	(
+		SELECT	 EMPLOYEE_ID	
+				, MAX(TEST_DT) AS MAX_TEST_DT
+		FROM
+		(
+			SELECT	EMPLOYEE_ID, INT_TEST_DT AS TEST_DT
+			FROM #TBL_INITIAL
+			UNION ALL
+			SELECT	EMPLOYEE_ID, VT_TEST_DT AS TEST_DT
+			FROM #TBL_VAL
+			UNION ALL
+			SELECT	EMPLOYEE_ID, RT_TEST_DT AS TEST_DT
+			FROM #TBL_RETEST
+		) T
+		GROUP BY EMPLOYEE_ID
+	) X
+		LEFT OUTER JOIN dbo.EXM_MedicalReviewFindings MRF ON MRF.Employee_ID = X.EMPLOYEE_ID
+														AND MRF.Test_Date + MRF.Test_Time = X.MAX_TEST_DT
+														AND MRF.Review_Category_ID = 15
+														--AND MRF.REVIEW_ACTION = 2		-- (WHD Ticket #115366 - Per Cassie, every employee should have a Last Review Date)
+														--AND MRF.REVIEW_STATUS = 2
+	GROUP BY X.EMPLOYEE_ID
+			, X.MAX_TEST_DT
+
+--	select * from #TBL_REVIEWDATE
+-- If there are any tests where Medical Review_Type_ID IN (54, 55) on the same ear as the shift, delete tests and not show on report
+DELETE 
+FROM #TBL_INITIAL
+WHERE EMPLOYEE_ID IN 
+	(
+		SELECT T.EMPLOYEE_ID
+		FROM #TBL_FINDINGS T
+			INNER JOIN dbo.EXM_MedicalReviewIssues MRI ON MRI.EMPLOYEE_ID = T.EMPLOYEE_ID
+														AND MRI.TEST_DATE + MRI.TEST_TIME = T.MRI_TEST_DT
+														AND MRI.Hearing_Ears_Affected = T.Hearing_Ears_Affected
+			INNER JOIN dbo.EXM_MedicalReviewFindings MRF ON MRF.REVIEW_ISSUE_ID = MRI.ISSUE_ID
+		WHERE MRI.Review_Category_ID = 15
+			AND MRI.TYPE_ID IN (54, 55)
+			AND MRF.REVIEW_ACTION = 2 
+			AND MRF.REVIEW_STATUS = 2
+	)
+
+--=============================================================================================================================================================================================
+-- Create a Revised Baseline table to get all the Revised Baselines for all the participants.  Used later in the main query, below.
+INSERT INTO #TBL_RB_FLAG
+	SELECT	RB.EMPLOYEE_ID
+			, SUM(CASE WHEN (((RB.Left_10dB_Baseline = 'RB' AND I.REG_AGENCY IN ('OSHA', 'FRA')) OR (RB.Left_25dB_Baseline = 'RB' AND I.REG_AGENCY = 'MSHA') 
+							OR (RB.Right_10dB_Baseline = 'RB' AND I.REG_AGENCY IN ('OSHA', 'FRA')) OR (RB.Right_25dB_Baseline = 'RB' AND I.REG_AGENCY = 'MSHA')) AND RB.Age_Correction_Applied = 0)
+					OR (((RB.Left_10dB_Baseline_Age_Corr = 'RB' AND I.REG_AGENCY IN ('OSHA', 'FRA')) OR (RB.Left_25dB_Baseline_Age_Corr = 'RB' AND I.REG_AGENCY = 'MSHA') 
+							OR (RB.Right_10dB_Baseline_Age_Corr = 'RB' AND I.REG_AGENCY IN ('OSHA', 'FRA')) OR (RB.Right_25dB_Baseline_Age_Corr = 'RB' AND I.REG_AGENCY = 'MSHA')) AND RB.Age_Correction_Applied = 1) 
+				THEN 1 ELSE 0 END) AS RB_FLAG
+			, SUM(CASE WHEN ((((RB.Left_10dB_Baseline = 'RB'  AND I.REG_AGENCY IN ('OSHA', 'FRA')) OR (RB.Left_25dB_Baseline = 'RB' AND I.REG_AGENCY = 'MSHA'))	AND RB.Age_Correction_Applied = 0)
+						OR (((RB.Left_10dB_Baseline_Age_Corr = 'RB' AND I.REG_AGENCY IN ('OSHA', 'FRA')) OR (RB.Left_25dB_Baseline_Age_Corr = 'RB' AND I.REG_AGENCY = 'MSHA')) AND RB.Age_Correction_Applied = 1))
+					AND ((((RB.Right_10dB_Baseline = 'RB' AND I.REG_AGENCY IN ('OSHA', 'FRA')) OR (RB.Right_25dB_Baseline = 'RB' AND I.REG_AGENCY = 'MSHA'))	AND RB.Age_Correction_Applied = 0)
+						OR (((RB.Right_10dB_Baseline_Age_Corr = 'RB' AND I.REG_AGENCY IN ('OSHA', 'FRA')) OR (RB.Right_25dB_Baseline_Age_Corr = 'RB' AND I.REG_AGENCY = 'MSHA')) AND RB.Age_Correction_Applied = 1))
+				THEN 1 ELSE 0 END) AS RB_FLAG_BOTH
+			, SUM(CASE WHEN (((RB.Left_10dB_Baseline = 'RB' AND I.REG_AGENCY IN ('OSHA', 'FRA')) OR (RB.Left_25dB_Baseline = 'RB' AND I.REG_AGENCY = 'MSHA')) AND RB.Age_Correction_Applied = 0)
+					OR (((RB.Left_10dB_Baseline_Age_Corr = 'RB' AND I.REG_AGENCY IN ('OSHA', 'FRA')) OR (RB.Left_25dB_Baseline_Age_Corr = 'RB' AND I.REG_AGENCY = 'MSHA')) AND RB.Age_Correction_Applied = 1) 
+				THEN 1 ELSE 0 END) AS RB_FLAG_LEFT
+			, SUM(CASE WHEN (((RB.Right_10dB_Baseline = 'RB' AND I.REG_AGENCY IN ('OSHA', 'FRA')) OR (RB.Right_25dB_Baseline = 'RB' AND I.REG_AGENCY = 'MSHA')) AND RB.Age_Correction_Applied = 0)
+					OR (((RB.Right_10dB_Baseline_Age_Corr = 'RB' AND I.REG_AGENCY IN ('OSHA', 'FRA')) OR (RB.Right_25dB_Baseline_Age_Corr = 'RB' AND I.REG_AGENCY = 'MSHA')) AND RB.Age_Correction_Applied = 1) 
+				THEN 1 ELSE 0 END) AS RB_FLAG_RIGHT
+	FROM
+	(
+		SELECT	EH.EMPLOYEE_ID
+				, EH.TEST_DATE + EH.TEST_TIME AS TEST_DATE_TIME
+				, EH.Left_10dB_Baseline
+				, EH.Left_10dB_Baseline_Age_Corr
+				, EH.Left_25dB_Baseline
+				, EH.Left_25dB_Baseline_Age_Corr
+				, EH.Right_10dB_Baseline
+				, EH.Right_10dB_Baseline_Age_Corr
+				, EH.Right_25dB_Baseline
+				, EH.Right_25dB_Baseline_Age_Corr
+				, EH.Age_Correction_Applied
+				, S.MIN_TEST_DATE_TIME
+				, S.MAX_TEST_DATE_TIME
+		FROM dbo.EXM_HEARING EH
+			INNER JOIN
+				(
+					SELECT	EMPLOYEE_ID
+							, MIN(TEST_DATE_TIME) AS MIN_TEST_DATE_TIME
+							, MAX(TEST_DATE_TIME) AS MAX_TEST_DATE_TIME
+					FROM
+					(
+						SELECT	EMPLOYEE_ID		
+								, INT_TEST_DT AS TEST_DATE_TIME
+						FROM #TBL_INITIAL
+						UNION ALL 
+						SELECT	EMPLOYEE_ID		
+								, VT_TEST_DT  AS TEST_DATE_TIME
+						FROM #TBL_VAL
+						UNION ALL 
+						SELECT	EMPLOYEE_ID		
+								, RT_TEST_DT AS TEST_DATE_TIME
+						FROM #TBL_RETEST
+					) T
+					GROUP BY EMPLOYEE_ID
+				) S ON S.EMPLOYEE_ID = EH.EMPLOYEE_ID
+		WHERE (EH.TEST_DATE + EH.TEST_TIME >= S.MIN_TEST_DATE_TIME
+			AND EH.TEST_DATE + EH.TEST_TIME <=S.MAX_TEST_DATE_TIME)
+			AND (EH.Left_10dB_BL_Revision_Reason	= 'SHIFT'
+				OR EH.Left_10dB_BL_Revision_Reason_Age_Corr = 'SHIFT'
+				OR EH.Left_25dB_BL_Revision_Reason 	= 'SHIFT'
+				OR EH.Left_25dB_BL_Revision_Reason_Age_Corr = 'SHIFT'
+				OR EH.Right_10dB_BL_Revision_Reason	= 'SHIFT'
+				OR EH.Right_10dB_BL_Revision_Reason_Age_Corr = 'SHIFT'
+				OR EH.Right_25dB_BL_Revision_Reason	= 'SHIFT'
+				OR EH.Right_25dB_BL_Revision_Reason_Age_Corr = 'SHIFT')
+	) RB
+		INNER JOIN #TBL_INITIAL I ON I.EMPLOYEE_ID = RB.EMPLOYEE_ID
+	GROUP BY RB.EMPLOYEE_ID
+
+--SELECT * FROM #TBL_RB_FLAG where EMPLOYEE_ID = 16600116
+--=============================================================================================================================================================================================
+-- Build data for report
+--=============================================================================================================================================================================================
+/*
+	1 =	Enter/Keep On OSHA Log - Recordable Confirmed By Retest - Pending Work Relatedness Evaluation (WRE)
+	2 = Enter/Keep On OSHA Log - Recordable Pending Retest
+	3 = Enter/Keep On OSHA Log - Recordable Pending Additional Information
+	4 = Retest recommended (best practice) - STS Only
+*/
+
+--=================================================================================================================================================================
+-- SFUR
+--=================================================================================================================================================================
+INSERT INTO #TBL_FINAL
+	SELECT	ORG2_ID
+			, ORG2_NAME
+			, ORG9_ID
+			, ORG9_NAME
+			, EMPLOYEE_ID
+			, USE_ID
+			, USE_ID_VALUE
+			, LNF_NAME
+			, WO_NO
+			, TEST_DATE
+			, TEST_DATETIME
+			, 'SFUR' AS Category
+			, CASE	WHEN (VT_RESULT_SHORT = 'REC' AND RT_RESULT_SHORT IS NULL AND Type_ID IN (57, 58))
+						OR (VT_RESULT_SHORT = 'REC' AND RT_RESULT_SHORT IS NULL) AND PENDING_RETEST = 1
+						OR (RT_RESULT_SHORT = 'REC' AND Type_ID IN (57, 58)) THEN 1
+					WHEN (VT_RESULT_SHORT = 'STS' AND RT_RESULT_SHORT IS NULL) AND PENDING_RETEST = 1 THEN 2
+					WHEN RT_RESULT_SHORT = 'REC' AND Type_ID = 0 THEN 3
+					WHEN RT_RESULT_SHORT IN ('STS', 'REC') AND Type_ID = 59 THEN 4
+					WHEN RT_RESULT_SHORT IN ('STS', 'REC') AND Type_ID = 60 THEN 5
+					WHEN ((VT_RESULT_SHORT = 'REC' AND RT_RESULT_SHORT IS NULL) OR RT_RESULT_SHORT = 'REC') AND Type_ID = 61 THEN 6	END AS FollowUp_Sort
+
+			, CASE	WHEN (VT_RESULT_SHORT = 'REC' AND RT_RESULT_SHORT IS NULL AND Type_ID IN (57, 58))
+						OR (VT_RESULT_SHORT = 'REC' AND RT_RESULT_SHORT IS NULL) AND PENDING_RETEST = 1
+						OR (RT_RESULT_SHORT = 'REC' AND Type_ID IN (57, 58)) THEN 'Retest Due To Recordable Shift' 
+					WHEN (VT_RESULT_SHORT = 'STS' AND RT_RESULT_SHORT IS NULL) AND PENDING_RETEST = 1 THEN 'Retest Due To STS' 
+					WHEN RT_RESULT_SHORT = 'REC' AND Type_ID = 0 THEN 'Completion Of Work Relatedness Review'
+					WHEN RT_RESULT_SHORT IN ('STS', 'REC') AND Type_ID = 59 THEN 'Submission Of Noise Data For Employee''s Job'
+					WHEN RT_RESULT_SHORT IN ('STS', 'REC') AND Type_ID = 60 THEN 'Retest After Medical Follow-Up'
+					WHEN ((VT_RESULT_SHORT = 'REC' AND RT_RESULT_SHORT IS NULL) OR RT_RESULT_SHORT = 'REC') AND Type_ID = 61 THEN 'Submission Of Missing Data'	END AS FollowUp_Needed
+				--, VT_RESULT_SHORT
+				--, RT_RESULT_SHORT
+				--, Type_ID
+				--, PENDING_RETEST
+				--, QUEST_RESULT_CT
+				--, ADDITIONAL_RESULT_CT
+	FROM
+	(
+		SELECT	DISTINCT ORG2_ID
+				, ORG2_NAME
+				, ORG9_ID
+				, ORG9_NAME
+				, EMPLOYEE_ID
+				, USE_ID
+				, USE_ID_VALUE
+				, LNF_NAME
+				, WO_NO
+				, TEST_DATE
+				, TEST_DATETIME
+				, VT_RESULT_SHORT
+				, RT_RESULT_SHORT
+					-- Set Type_ID to 0 if 'Recordable - Repealed By Retest' but there is a MRI with Employer Notification set To Complete so report can display the correct status
+				, CASE WHEN RT_RESULT_SHORT = 'REC_REP' AND Type_ID NOT IN (57, 58, 59, 60, 61) THEN 0 ELSE COALESCE(Type_ID, 0) END AS Type_ID
+				, CASE WHEN (VT_RESULT_SHORT IN ('STS', 'REC') AND RT_RESULT_SHORT IS NULL) AND COALESCE(Type_ID, 0) NOT IN (32, 34, 39, 47, 49, 57, 58, 59, 60, 61) THEN 1 ELSE 0 END AS PENDING_RETEST
+				, CASE WHEN RT_RESULT_SHORT = 'REC' AND COALESCE(Type_ID, 0) NOT IN (32, 34, 39, 47, 49, 57, 58, 59, 60, 61) AND QUEST_DATE IS NULL THEN 1 ELSE 0 END AS QUEST_RESULT_CT
+				, CASE WHEN COALESCE(Type_ID, 0) IN (49, 57, 58, 59, 60, 61) THEN 1 ELSE 0 END AS ADDITIONAL_RESULT_CT
+		FROM
+		(
+			SELECT	IT.ORG2_ID
+					, O2.ORG_NAME AS ORG2_NAME
+					, IT.ORG9_ID
+					, O9.ORG_NAME AS ORG9_NAME
+					, IT.EMPLOYEE_ID
+					, O9.USE_ID
+					, CASE WHEN O9.USE_ID = 'EID' THEN SECOND_ID
+						WHEN O9.USE_ID = 'GID' THEN SOCIAL_ID	
+						WHEN O9.USE_ID = 'NONE' THEN ''
+						ELSE P.EMPLOYEE_ID END AS USE_ID_VALUE
+					, LEFT(LTRIM(RTRIM(LAST_NAME)), 1) + LOWER(RIGHT(LTRIM(RTRIM(LAST_NAME)), LEN(LTRIM(RTRIM(LAST_NAME))) - 1)) + COALESCE(' ' + LTRIM(RTRIM(NICKNAME)), '') + ', ' + LEFT(LTRIM(RTRIM(FIRST_NAME)), 1) + LOWER(RIGHT(LTRIM(RTRIM(FIRST_NAME)), LEN(LTRIM(RTRIM(FIRST_NAME))) - 1))  AS LNF_NAME
+					, IT.EVENT_ID AS WO_NO
+					, IT.TEST_DATE
+					, IT.INT_TEST_DT AS TEST_DATETIME
+					, F.Type_ID
+					, EVAL.QUEST_DATE
+					, CASE -- 'STS Only - Repealed By Validation'
+						WHEN ((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 0 AND INT_R_PR = 0)) 
+								AND ((VT_L_STS = 0 AND VT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) = 0) AND (VT_R_STS = 0 AND VT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) = 0))
+							THEN 'STS_REP'
+
+						-- 'STS Only - Confirmed By Validation'
+						-- 'STS Only - Test Not Done By Examinetics'
+						-- 'STS Only - Validation Not Conducted'
+						WHEN ((VT_L_STS = 1 OR VT_R_STS = 1) AND ((VT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) = 0) AND (VT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) = 0)))
+								OR ((((INT_L_STS = 1 AND COALESCE(RB_FLAG_LEFT, 0) > 0) OR (INT_R_STS = 1 AND COALESCE(RB_FLAG_RIGHT, 0) > 0)) AND (INT_L_PR = 0 AND INT_R_PR = 0)) AND (VT_L_STS = 0 AND VT_R_STS = 0))
+								OR ((((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 0 AND INT_R_PR = 0)) AND VT_TEST_DT IS NULL) AND INT_SOURCE NOT IN ('UNIT'))
+								OR ((((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 0 AND INT_R_PR = 0)) AND VT_TEST_DT IS NULL) AND INT_SOURCE IN ('UNIT'))
+							THEN 'STS'
+
+						-- 'Recordable - Repealed By Validation'
+						WHEN (INT_L_PR = 1 OR INT_R_PR = 1) AND ((VT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) = 0) AND (VT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) = 0))
+							THEN 'REC_REP'
+				
+						-- 'Recordable - Confirmed By Validation'
+						-- 'Recordable - Test Not Done By Examinetics'
+						-- 'Recordable - Validation Not Conducted'
+						WHEN (VT_L_PR = 1 OR VT_R_PR = 1)
+								OR ((INT_L_PR = 1 AND VT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) > 0) OR (INT_R_PR = 1 AND VT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) > 0))
+								OR (((INT_L_PR = 1 OR INT_R_PR = 1) AND VT_TEST_DT IS NULL) AND INT_SOURCE NOT IN ('UNIT'))
+								OR (((INT_L_PR = 1 OR INT_R_PR = 1) AND VT_TEST_DT IS NULL) AND INT_SOURCE IN ('UNIT') )
+							THEN 'REC'
+						END AS VT_RESULT_SHORT
+
+					, CASE --'STS Only - Repealed By Validation'
+						WHEN ((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 0 AND INT_R_PR = 0)) 
+								AND ((VT_L_STS = 0 AND VT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) = 0) AND (VT_R_STS = 0 AND VT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) = 0))
+							THEN 'STS Only - Repealed By Validation'
+
+						-- 'STS Only - Confirmed By Validation'
+						WHEN ((VT_L_STS = 1 OR VT_R_STS = 1) AND ((VT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) = 0) AND (VT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) = 0)))
+								OR ((((INT_L_STS = 1 AND COALESCE(RB_FLAG_LEFT, 0) > 0) OR (INT_R_STS = 1 AND COALESCE(RB_FLAG_RIGHT, 0) > 0)) AND (INT_L_PR = 0 AND INT_R_PR = 0)) AND (VT_L_STS = 0 AND VT_R_STS = 0))
+							THEN 'STS Only - Confirmed By Validation'
+
+						--'STS Only - Test Not Done By Examinetics'
+						WHEN (((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 0 AND INT_R_PR = 0)) AND VT_TEST_DT IS NULL) AND INT_SOURCE NOT IN ('UNIT')
+							THEN 'STS Only - Test Not Done By Examinetics'
+
+						-- 'STS Only - Validation Not Conducted'
+						WHEN (((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 0 AND INT_R_PR = 0)) AND VT_TEST_DT IS NULL) AND INT_SOURCE IN ('UNIT')
+							THEN 'STS Only - Validation Not Conducted'
+
+						-- 'Recordable - Repealed By Validation'
+						WHEN (INT_L_PR = 1 OR INT_R_PR = 1) AND ((VT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) = 0) AND (VT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) = 0))
+							THEN 'Recordable - Repealed By Validation'
+				
+						-- 'Recordable - Confirmed By Validation'
+						WHEN (VT_L_PR = 1 OR VT_R_PR = 1)
+								OR ((INT_L_PR = 1 AND VT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) > 0) OR (INT_R_PR = 1 AND VT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) > 0))
+							THEN 'Recordable - Confirmed By Validation'
+
+						-- 'Recordable - Test Not Done By Examinetics'
+						WHEN ((INT_L_PR = 1 OR INT_R_PR = 1) AND VT_TEST_DT IS NULL) AND INT_SOURCE NOT IN ('UNIT') 
+							THEN 'Recordable - Test Not Done By Examinetics'
+	
+						-- 'Recordable - Validation Not Conducted'
+						WHEN ((INT_L_PR = 1 OR INT_R_PR = 1) AND VT_TEST_DT IS NULL) AND INT_SOURCE IN ('UNIT') 
+							THEN 'Recordable - Validation Not Conducted' 
+						END AS VT_RESULT
+			
+					, CASE -- 'STS Only - Repealed By Retest'
+						WHEN (((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 0 AND INT_R_PR = 0)) OR ((VT_L_STS = 1 OR VT_R_STS = 1) AND (VT_L_PR = 0 AND VT_R_PR = 0))) AND (RT_L_STS = 0 AND RT_R_STS = 0 AND RT_L_PR = 0 AND RT_R_PR = 0 AND COALESCE(RB_FLAG, 0) = 0)
+								OR ((((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 0 AND INT_R_PR = 0)) AND VT_TEST_DT IS NULL) AND ((RT_L_STS = 0 AND RT_R_STS = 0) AND (RT_L_PR = 0 AND RT_R_PR = 0)) AND COALESCE(RB_FLAG, 0) = 0)
+							THEN 'STS_REP' 
+
+						-- 'STS Only - Confirmed By Retest'
+						WHEN ((RT_L_STS = 1 OR RT_R_STS = 1) AND (RT_L_PR = 0 AND RT_R_PR = 0))
+								OR ((VT_L_STS = 1 AND VT_L_PR = 0 AND RT_L_STS = 0 AND COALESCE(RB_FLAG_LEFT, 0) > 0) OR (VT_R_STS = 1 AND VT_R_PR = 0 AND RT_R_STS = 0 AND COALESCE(RB_FLAG_RIGHT, 0) > 0))
+								OR ((INT_L_STS = 1 AND INT_L_PR = 0 AND RT_L_STS = 0 AND COALESCE(RB_FLAG_LEFT, 0) > 0) OR (INT_R_STS = 1 AND INT_R_PR = 0 AND RT_R_STS = 0 AND COALESCE(RB_FLAG_RIGHT, 0) > 0) AND VT_TEST_DT IS NULL)
+							THEN 'STS'
+
+						-- 'Recordable - Repealed By Retest'
+						WHEN ((RT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) = 0) AND (RT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) = 0))
+								OR ((VT_L_PR = 1 OR VT_R_PR = 1) AND (RT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) = 0) AND (RT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) = 0))
+								OR (((INT_L_PR = 1 OR INT_R_PR = 1) AND (RT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) = 0) AND (RT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) = 0)) AND VT_TEST_DT IS NULL)
+							THEN 'REC_REP'
+
+						-- 'Recordable - Confirmed By Retest'
+						WHEN (RT_L_PR = 1 OR RT_R_PR = 1)
+								OR (((VT_L_PR = 1 AND COALESCE(RB_FLAG_LEFT, 0) > 0) OR (VT_R_PR = 1 AND COALESCE(RB_FLAG_RIGHT, 0) > 0)) AND (RT_L_STS = 0 AND RT_L_PR = 0 AND RT_R_STS = 0 AND RT_R_PR = 0))
+								OR (((INT_L_PR = 1 AND COALESCE(RB_FLAG_LEFT, 0) > 0) OR (INT_R_PR = 1 AND COALESCE(RB_FLAG_RIGHT, 0) > 0)) AND ((VT_L_PR = 0 AND VT_R_PR = 0) OR VT_TEST_DT IS NULL) AND ((RT_L_PR = 0 AND RT_R_PR = 0) OR RT_TEST_DT IS NULL))
+							THEN 'REC'
+
+						-- 'Not Needed'
+						WHEN   ((((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 0 AND INT_R_PR = 0)) AND ((VT_L_STS = 0 AND VT_R_STS = 0) AND (VT_L_PR = 0 AND VT_R_PR = 0)) AND RT_TEST_DT IS NULL) AND COALESCE(RB_FLAG, 0) = 0)
+							OR ((((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 1 OR INT_R_PR = 1)) AND ((VT_L_STS = 0 AND VT_R_STS = 0) AND (VT_L_PR = 0 AND VT_R_PR = 0)) AND RT_TEST_DT IS NULL) AND COALESCE(RB_FLAG, 0) = 0)
+							THEN 'NA'
+						END AS RT_RESULT_SHORT
+
+					, CASE -- 'STS Only - Repealed By Retest'
+						WHEN (((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 0 AND INT_R_PR = 0)) OR ((VT_L_STS = 1 OR VT_R_STS = 1) AND (VT_L_PR = 0 AND VT_R_PR = 0))) AND (RT_L_STS = 0 AND RT_R_STS = 0 AND RT_L_PR = 0 AND RT_R_PR = 0 AND COALESCE(RB_FLAG, 0) = 0)
+								OR ((((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 0 AND INT_R_PR = 0)) AND VT_TEST_DT IS NULL) AND ((RT_L_STS = 0 AND RT_R_STS = 0) AND (RT_L_PR = 0 AND RT_R_PR = 0)) AND COALESCE(RB_FLAG, 0) = 0)
+							THEN 'STS Only - Repealed By Retest' 
+
+						-- 'STS Only - Confirmed By Retest'
+						WHEN ((RT_L_STS = 1 OR RT_R_STS = 1) AND (RT_L_PR = 0 AND RT_R_PR = 0))
+							OR ((VT_L_STS = 1 AND VT_L_PR = 0 AND RT_L_STS = 0 AND COALESCE(RB_FLAG_LEFT, 0) > 0) OR (VT_R_STS = 1 AND VT_R_PR = 0 AND RT_R_STS = 0 AND COALESCE(RB_FLAG_RIGHT, 0) > 0))
+							OR ((INT_L_STS = 1 AND INT_L_PR = 0 AND RT_L_STS = 0 AND COALESCE(RB_FLAG_LEFT, 0) > 0) OR (INT_R_STS = 1 AND INT_R_PR = 0 AND RT_R_STS = 0 AND COALESCE(RB_FLAG_RIGHT, 0) > 0) AND VT_TEST_DT IS NULL)
+							THEN 'STS Only - Confirmed By Retest'
+
+					  -- 'Recordable - Repealed By Retest'
+						WHEN ((RT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) = 0) AND (RT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) = 0))
+								OR ((VT_L_PR = 1 OR VT_R_PR = 1) AND (RT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) = 0) AND (RT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) = 0))
+								OR (((INT_L_PR = 1 OR INT_R_PR = 1) AND (RT_L_PR = 0 AND COALESCE(RB_FLAG_LEFT, 0) = 0) AND (RT_R_PR = 0 AND COALESCE(RB_FLAG_RIGHT, 0) = 0)) AND VT_TEST_DT IS NULL)
+							THEN 'Recordable - Repealed By Retest'
+
+						-- 'Recordable - Confirmed By Retest'
+						WHEN (RT_L_PR = 1 OR RT_R_PR = 1)
+								OR (((VT_L_PR = 1 AND COALESCE(RB_FLAG_LEFT, 0) > 0) OR (VT_R_PR = 1 AND COALESCE(RB_FLAG_RIGHT, 0) > 0)) AND (RT_L_STS = 0 AND RT_L_PR = 0 AND RT_R_STS = 0 AND RT_R_PR = 0))
+								OR (((INT_L_PR = 1 AND COALESCE(RB_FLAG_LEFT, 0) > 0) OR (INT_R_PR = 1 AND COALESCE(RB_FLAG_RIGHT, 0) > 0)) AND ((VT_L_PR = 0 AND VT_R_PR = 0) OR VT_TEST_DT IS NULL) AND ((RT_L_PR = 0 AND RT_R_PR = 0) OR RT_TEST_DT IS NULL))
+							THEN 'Recordable - Confirmed By Retest'
+
+						-- 'Not Needed'
+						WHEN   ((((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 0 AND INT_R_PR = 0)) AND ((VT_L_STS = 0 AND VT_R_STS = 0) AND (VT_L_PR = 0 AND VT_R_PR = 0)) AND RT_TEST_DT IS NULL) AND COALESCE(RB_FLAG, 0) = 0)
+								OR ((((INT_L_STS = 1 OR INT_R_STS = 1) AND (INT_L_PR = 1 OR INT_R_PR = 1)) AND ((VT_L_STS = 0 AND VT_R_STS = 0) AND (VT_L_PR = 0 AND VT_R_PR = 0)) AND RT_TEST_DT IS NULL) AND COALESCE(RB_FLAG, 0) = 0)
+							THEN 'Not Needed'
+							END AS RT_RESULT
+
+				  , F.MRI_TEST_DT
+				  , RD.Last_Review_Date
+			  FROM #TBL_INITIAL IT
+					INNER JOIN dbo.PERSONNEL P ON P.EMPLOYEE_ID = IT.EMPLOYEE_ID
+					INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = IT.ORG2_ID
+					LEFT OUTER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = IT.ORG9_ID
+					INNER JOIN #TBL_REVIEWDATE RD ON RD.EMPLOYEE_ID = IT.EMPLOYEE_ID
+					LEFT OUTER JOIN #TBL_RB_FLAG RB ON RB.EMPLOYEE_ID = IT.EMPLOYEE_ID
+					LEFT OUTER JOIN #TBL_VAL VT ON VT.EMPLOYEE_ID = IT.EMPLOYEE_ID
+													AND VT.INT_TEST_DT = IT.INT_TEST_DT
+					LEFT OUTER JOIN #TBL_RETEST RT ON RT.EMPLOYEE_ID = IT.EMPLOYEE_ID
+													AND RT.INT_TEST_DT = IT.INT_TEST_DT
+					LEFT OUTER JOIN #TBL_FINDINGS F ON F.EMPLOYEE_ID = IT.EMPLOYEE_ID
+													AND F.INT_TEST_DT = IT.INT_TEST_DT
+					LEFT OUTER JOIN
+						(
+							SELECT EX.EMPLOYEE_ID
+								, MAX(Date_Work_Relatedness_Evaluation_Received) AS QUEST_DATE
+							FROM dbo.EXM_Hearing EX
+								INNER JOIN #TBL_INITIAL V ON V.EMPLOYEE_ID = EX.EMPLOYEE_ID
+							WHERE EX.TEST_DATE + EX.TEST_TIME >= V.INT_TEST_DT
+							GROUP BY EX.EMPLOYEE_ID
+						) EVAL ON EVAL.EMPLOYEE_ID = IT.EMPLOYEE_ID
+		) FINAL
+	) X
+	WHERE (PENDING_RETEST + QUEST_RESULT_CT + ADDITIONAL_RESULT_CT > 0 AND Type_ID <> 48)
+		AND COALESCE(X.RT_RESULT_SHORT, '') <> 'REC_REP'
+		AND X.Type_ID NOT IN (53)
+	--AND X.EMPLOYEE_ID = '17813068'
+
+	--=================================================================================================================================================================
+	-- XM_InvalidTest
+	--=================================================================================================================================================================
+	UNION ALL
+	SELECT	Z.ORG2_ID
+			, Z.ORG2_NAME
+			, Z.ORG9_ID
+			, Z.ORG9_NAME
+			, Z.EMPLOYEE_ID
+			, Z.USE_ID
+			, Z.USE_ID_VALUE
+			, Z.LNF_NAME
+			, Z.WO_No
+			, Z.TEST_DATE
+			, Z.TEST_DATETIME
+			, 'Invalid Test' AS Category
+			, FollowUp_Sort
+			, FollowUp_Needed
+	FROM
+	(
+		SELECT	X.ORG2_ID
+				, X.ORG2_NAME
+				, X.ORG9_ID
+				, X.ORG9_NAME
+				, X.EMPLOYEE_ID
+				, X.USE_ID
+				, X.USE_ID_VALUE
+				, X.LNF_NAME
+				, X.WO_No
+				, X.TEST_DATE
+				, X.TEST_DATETIME
+				, 'Invalid Test' AS Category
+				, CASE	WHEN THRESHOLD92_CT < 14 AND X.X_CT = 1 THEN 7
+						WHEN THRESHOLD92_CT < 14 AND X.X_CT > 1 THEN 8
+						WHEN THRESHOLD92_CT >= 14 THEN 'Attempt – No Results' END AS FollowUp_Sort
+				, CASE	WHEN THRESHOLD92_CT < 14 AND X.X_CT = 1 THEN 'Retest Due To Questionable Test' 
+						WHEN THRESHOLD92_CT < 14 AND X.X_CT > 1 THEN 'Retest By An Audiologist Due To Questionable Results' 
+						WHEN THRESHOLD92_CT >= 14 THEN 'Attempt – No Results' END AS FollowUp_Needed
+				, (SELECT TOP 1 EMPLOYEE_ID FROM dbo.HEARING WHERE EMPLOYEE_ID = X.EMPLOYEE_ID AND TEST_TYPE <> 'X' AND TEST_DATE + TEST_TIME > X.TEST_DATETIME ORDER BY TEST_DATE + TEST_TIME) AS NEXT_TEST
+		FROM
+		(
+			SELECT	P.ORG2_ID		AS ORG2_ID
+					, O2.ORG_NAME	AS ORG2_NAME
+					, P.ORG9_ID		AS ORG9_ID
+					, O9.ORG_NAME	AS ORG9_NAME
+					, P.EMPLOYEE_ID	AS EMPLOYEE_ID
+					, O9.USE_ID
+					, CASE WHEN O9.USE_ID = 'EID' THEN SECOND_ID
+						WHEN O9.USE_ID = 'GID' THEN SOCIAL_ID	
+						WHEN O9.USE_ID = 'NONE' THEN ''
+						ELSE P.EMPLOYEE_ID END AS USE_ID_VALUE
+					, LEFT(LTRIM(RTRIM(LAST_NAME)), 1) + LOWER(RIGHT(LTRIM(RTRIM(LAST_NAME)), LEN(LTRIM(RTRIM(LAST_NAME))) - 1)) + COALESCE(' ' + LTRIM(RTRIM(NICKNAME)), '') + ', ' + LEFT(LTRIM(RTRIM(FIRST_NAME)), 1) + LOWER(RIGHT(LTRIM(RTRIM(FIRST_NAME)), LEN(LTRIM(RTRIM(FIRST_NAME))) - 1))  AS LNF_NAME
+					, B.WO_No
+					, H.TEST_DATE	AS TEST_DATE
+					, H.TEST_DATE + H.TEST_TIME AS TEST_DATETIME
+					--, MRI16.Type_ID	AS MRI16
+					--, MRI30.Type_ID	AS MRI30
+					, C.X_CT
+					, CASE WHEN H.LEFT_500HZ	= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.LEFT_1KHZ		= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.LEFT_2KHZ		= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.LEFT_3KHZ		= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.LEFT_4KHZ		= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.LEFT_6KHZ		= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.LEFT_8KHZ		= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.RIGHT_500HZ	= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.RIGHT_1KHZ	= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.RIGHT_2KHZ	= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.RIGHT_3KHZ	= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.RIGHT_4KHZ	= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.RIGHT_6KHZ	= 92 THEN 1 ELSE 0 END
+						+ CASE WHEN H.RIGHT_8KHZ	= 92 THEN 1 ELSE 0 END AS THRESHOLD92_CT
+					, ROW_NUMBER() OVER (PARTITION BY H.EMPLOYEE_ID ORDER BY H.TEST_DATE + H.TEST_TIME DESC) AS ROW_No
+				FROM dbo.HEARING H
+					INNER JOIN dbo.BATCH B 
+							INNER JOIN #TBL_WO_No W ON W.WO_No = B.WO_No
+						ON B.BATCH_ID = H.BATCH_ID
+					INNER JOIN dbo.PERSONNEL P ON P.EMPLOYEE_ID = H.EMPLOYEE_ID
+					INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = P.ORG2_ID
+					LEFT OUTER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = P.ORG9_ID
+					INNER JOIN
+						(
+							SELECT	H1.EMPLOYEE_ID
+									, COUNT(*) AS X_CT
+							FROM dbo.HEARING H1
+								INNER JOIN dbo.BATCH B1 
+										INNER JOIN #TBL_WO_No W ON W.WO_No = B1.WO_No
+									ON B1.BATCH_ID = H1.BATCH_ID
+							WHERE TEST_TYPE = 'X'
+							GROUP BY EMPLOYEE_ID
+						) C ON C.EMPLOYEE_ID = H.EMPLOYEE_ID
+				WHERE H.TEST_TYPE = 'X'
+			) X
+			WHERE X.ROW_No = 1
+		) Z
+		WHERE Z.NEXT_TEST IS NULL
+
+--=================================================================================================================================================================
+-- XM_BaselineTests
+--=================================================================================================================================================================
+	UNION ALL
+	SELECT	X.ORG2_ID
+			, X.ORG2_NAME
+			, X.ORG9_ID
+			, X.ORG9_NAME
+			, X.EMPLOYEE_ID
+			, X.USE_ID
+			, X.USE_ID_VALUE
+			, X.LNF_NAME
+			, X.WO_No
+			, X.TEST_DATE
+			, X.TEST_DATETIME
+			, 'Baseline Tests' AS Category
+			, 9 AS FollowUp_Sort
+			, 'Verification Of New Employee Status' AS FollowUp_Needed
+	FROM
+	(
+		SELECT	P.ORG2_ID		AS ORG2_ID
+				, O2.ORG_NAME	AS ORG2_NAME
+				, P.ORG9_ID		AS ORG9_ID
+				, O9.ORG_NAME	AS ORG9_NAME
+				, P.EMPLOYEE_ID	AS EMPLOYEE_ID
+				, O9.USE_ID
+				, CASE WHEN O9.USE_ID = 'EID' THEN SECOND_ID
+					WHEN O9.USE_ID = 'GID' THEN SOCIAL_ID	
+					WHEN O9.USE_ID = 'NONE' THEN ''
+					ELSE P.EMPLOYEE_ID END AS USE_ID_VALUE
+				, LEFT(LTRIM(RTRIM(LAST_NAME)), 1) + LOWER(RIGHT(LTRIM(RTRIM(LAST_NAME)), LEN(LTRIM(RTRIM(LAST_NAME))) - 1)) + COALESCE(' ' + LTRIM(RTRIM(NICKNAME)), '') + ', ' + LEFT(LTRIM(RTRIM(FIRST_NAME)), 1) + LOWER(RIGHT(LTRIM(RTRIM(FIRST_NAME)), LEN(LTRIM(RTRIM(FIRST_NAME))) - 1))  AS LNF_NAME
+				, CASE WHEN COALESCE(P.FIRST_START_DATE, P.CURRENT_START_DATE) IS NULL THEN NULL
+						ELSE DATEDIFF(DAY, COALESCE(P.FIRST_START_DATE, P.CURRENT_START_DATE), H.TEST_DATE) END AS DAY_DIFF
+				, B.WO_No
+				, H.TEST_DATE	AS TEST_DATE
+				, H.TEST_DATE + H.TEST_TIME AS TEST_DATETIME
+				, H.TEST_TYPE
+				, (SELECT TOP 1 TEST_DATE FROM dbo.HEARING WHERE EMPLOYEE_ID = H.EMPLOYEE_ID AND TEST_TYPE NOT IN ('B', 'X') AND TEST_DATE + TEST_TIME < H.TEST_DATE + H.TEST_TIME ORDER BY TEST_DATE + TEST_TIME) AS LAST_TESTDATE
+		FROM dbo.HEARING H
+			INNER JOIN dbo.BATCH B 
+					INNER JOIN #TBL_WO_No W ON W.WO_No = B.WO_No
+				ON B.BATCH_ID = H.BATCH_ID
+			INNER JOIN dbo.PERSONNEL P ON P.EMPLOYEE_ID = H.EMPLOYEE_ID
+			INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = P.ORG2_ID
+			LEFT OUTER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = P.ORG9_ID
+		WHERE H.TEST_TYPE = 'B'
+	) X
+	WHERE X.LAST_TESTDATE IS NOT NULL
+		OR COALESCE(X.DAY_DIFF, 366) > 365 
+
+	--=================================================================================================================================================================
+	-- XM_Notifications
+	--=================================================================================================================================================================
+	/*
+	 4	- Asymmetric Loss, Second Notice
+	36	- Asymmetrical Loss (Longstanding) : Medical Evaluation Recommended
+	 2	- Asymmetrical Loss (New): Retest Recommended
+	27	- Audiologist Referral
+	 1	- Medical Evaluation
+	 3	- Medical Evaluation, Second Notice
+	*/
+	UNION ALL
+	SELECT	ORG2_ID
+			, ORG2_NAME
+			, ORG9_ID
+			, ORG9_NAME
+			, EMPLOYEE_ID
+			, USE_ID
+			, USE_ID_VALUE
+			, LNF_NAME
+			, WO_No
+			, TEST_DATE
+			, TEST_DATETIME
+			, 'Notifications' AS Category
+			, 10 AS FollowUp_Sort
+			, 'Notification To Employee Of Need For Follow-Up' AS FollowUp_Needed
+	FROM
+	(
+		SELECT	P.ORG2_ID		AS ORG2_ID
+				, O2.ORG_NAME	AS ORG2_NAME
+				, P.ORG9_ID		AS ORG9_ID
+				, O9.ORG_NAME	AS ORG9_NAME
+				, P.EMPLOYEE_ID	AS EMPLOYEE_ID
+				, O9.USE_ID
+				, CASE WHEN O9.USE_ID = 'EID' THEN SECOND_ID
+					WHEN O9.USE_ID = 'GID' THEN SOCIAL_ID	
+					WHEN O9.USE_ID = 'NONE' THEN ''
+					ELSE P.EMPLOYEE_ID END AS USE_ID_VALUE
+				, LEFT(LTRIM(RTRIM(LAST_NAME)), 1) + LOWER(RIGHT(LTRIM(RTRIM(LAST_NAME)), LEN(LTRIM(RTRIM(LAST_NAME))) - 1)) + COALESCE(' ' + LTRIM(RTRIM(NICKNAME)), '') + ', ' + LEFT(LTRIM(RTRIM(FIRST_NAME)), 1) + LOWER(RIGHT(LTRIM(RTRIM(FIRST_NAME)), LEN(LTRIM(RTRIM(FIRST_NAME))) - 1))  AS LNF_NAME
+				, B.WO_No
+				, H.TEST_DATE	AS TEST_DATE
+				, H.TEST_DATE + H.TEST_TIME AS TEST_DATETIME
+				, ROW_NUMBER() OVER (PARTITION BY H.EMPLOYEE_ID ORDER BY H.TEST_DATE + H.TEST_TIME DESC) AS ROW_No
+		FROM dbo.HEARING H
+			INNER JOIN dbo.BATCH B 
+					INNER JOIN #TBL_WO_No W ON W.WO_No = B.WO_No
+				ON B.BATCH_ID = H.BATCH_ID
+			INNER JOIN dbo.PERSONNEL P ON P.EMPLOYEE_ID = H.EMPLOYEE_ID
+			INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = P.ORG2_ID
+			LEFT OUTER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = P.ORG9_ID
+			INNER JOIN dbo.EXM_MedicalReviewIssues MRI ON MRI.Employee_ID = H.EMPLOYEE_ID
+													AND MRI.Test_Date = H.TEST_DATE
+													AND MRI.Test_Time = H.TEST_TIME
+													AND MRI.Type_ID IN (1, 2, 3, 4, 27, 36)
+	) X
+	WHERE ROW_No = 1
+
+DECLARE @WO_No				VARCHAR(20)
+		, @bodyContent		VARCHAR(MAX)
+		, @ReportToName		VARCHAR(800)
+		, @Org2Id			VARCHAR(12)
+		, @Org2Name			VARCHAR(50)
+		, @Org9Markup		VARCHAR(MAX)
+		, @EmailTo			VARCHAR(80)
+		, @URLPrefix		VARCHAR(24)
+		, @emailSubject		VARCHAR(MAX)
+
+SET @URLPrefix = 'https://xm.xmnetwork.com'
+
+DECLARE OrgReportToCursor CURSOR FOR
+	SELECT	DISTINCT F.WO_NO
+			, F.ORG2_ID
+			, W.Company_Name
+			, REPLACE((SELECT DISTINCT ORG9_NAME +'|' AS [text()] 
+						FROM #TBL_FINAL F1 WHERE F1.WO_NO = F.WO_NO 
+						FOR XML PATH ('')), '|', '<br>') AS Facility_Names
+			, W.Ship_To_ContactName
+			, W.ShipToContactEmail
+	FROM #TBL_FINAL F
+		INNER JOIN #TBL_WO_No W ON W.WO_No = F.WO_NO
+	WHERE F.ORG2_ID = '100000'
+
+OPEN OrgReportToCursor
+
+FETCH NEXT FROM OrgReportToCursor 
+INTO @WO_No, @Org2Id, @Org2Name, @Org9Markup, @ReportToName, @EmailTo
+
+WHILE ( @@FETCH_STATUS = 0)
+BEGIN
+	SET @EmailSubject = 'Follow-up Needed For Last Week’s Hearing Tests'
+
+	SET @bodyContent = '<html><head><style>'
+						+ 'body {font-family: Calibri;	font-size: 16px;}'
+						+ 'rf {font-family:Calibri,serif;font-size:16px;color:#002096;}'
+						+ '</style></head>'
+						+ '<body><table style="width:640px;"><tr><td>'
+						+ '<p>To:  ' + @ReportToName + ', ' + @Org2Name + '</p>'
+						+ '<p>Sites affected:<blockquote>' + @Org9Markup + '</blockquote></p>'
+						+ '<p>Thank you for using Salux™ for your hearing testing needs.</p>'
+						+ '<p>This email is intended to help you stay on top of any follow-up needed for the employees you have already tested.<p>'
+						+ '<p>Please click on the <i>“Salux Consolidated Report”</i> icon below to see, if anyone, is needing follow-up, as well as to receive a complete list of all employees tested so far this year.'
+						+ '<table style="margin:auto;text-align: center;width:100%;">'
+						+ '<tr style="height:100px;display:inline-block;">'
+						+ '<td style="text-align:center">'
+						+ '<a href="' + @URLPrefix + '/Reports.aspx?FollowUp=1&utm_source=examinetics-internal&utm_medium=email&utm_campaign=WRECopyB&Org2=' + @Org2Id + '&Org2Name='+ @Org2Name + '"><img src="' + @URLPrefix + '/Images/WRE-TestResultsCopyB.png?&Org2=' + @Org2Id + '"/></a>'
+						+ '</td></tr>'
+						+ '<tr><td style="text-align:center">'
+						+ '<a href="' + @URLPrefix + '/Reports.aspx?FollowUp=1&utm_source=examinetics-internal&utm_medium=email&utm_campaign=WRECopyB&Org2=' + @Org2Id + '&Org2Name='+ @Org2Name + '"style="color:#002096;"<b>Salux Consolidated Report</b></a>'
+						+ '</td></tr></table>'
+						+ '<p>Thank you for partnering with Examinetics - we are dedicated to the health and safety of your workplace and employees.</p>'
+						+ 'The Salux Support Team<br>'
+						+ 'Phone: 844-Go-Salux<br>'
+						+ 'Email: <a href="mailto:salux.support@examinetics.com"style="color:#002096;"<b>salux@examinetics.com</b></a>'
+						+ '</td></tr></table></body></html>'
+
+
+	EXEC msdb.dbo.sp_send_dbmail @profile_name				= 'WRE_Notification_Profile'
+								, @subject					= @EmailSubject
+								, @recipients				= 'randy.frain@examinetics.com;cassie.ford@examinetics.com;matt.kafer@examinetics.com'
+								--, @recipients				= @EmailTo
+								, @body_format				= 'html'
+								, @body						= @bodyContent
+								--, @blind_copy_recipients	= @bccRecipients
+	
+    FETCH NEXT FROM OrgReportToCursor 
+	INTO @WO_No, @Org2Id, @Org2Name, @Org9Markup, @ReportToName, @EmailTo
+END
+
+CLOSE OrgReportToCursor
+DEALLOCATE OrgReportToCursor

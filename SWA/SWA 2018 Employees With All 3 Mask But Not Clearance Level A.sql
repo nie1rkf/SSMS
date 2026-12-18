@@ -1,0 +1,35 @@
+
+
+SELECT	P.EMPLOYEE_ID AS XID
+		, P.SECOND_ID AS EID
+		, P.LAST_NAME
+		, P.FIRST_NAME
+		, O9.ORG_NAME
+		, C.Test_Date
+		, CL.Title
+FROM dbo.PERSONNEL P
+	INNER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = P.ORG9_ID
+	INNER JOIN dbo.EXM_Clearance C ON C.Employee_ID = P.EMPLOYEE_ID
+	INNER JOIN dbo.EXM_ClearanceLevels CL ON CL.Review_Category_ID = C.Review_Category_ID
+											AND CL.Level_ID = C.Level_ID
+	INNER JOIN
+		(
+			SELECT	EMPLOYEE_ID
+					, MAX(TEST_DATE + TEST_TIME) AS MAX_TEST_DATETIME
+			FROM dbo.EXM_Clearance
+			WHERE Org2_ID = '111225'
+				AND Review_Category_ID = 2
+			GROUP BY EMPLOYEE_ID
+		) M ON M.Employee_ID = C.Employee_ID
+				AND M.MAX_TEST_DATETIME = C.Test_Date + C.Test_Time
+WHERE C.Employee_ID IN (SELECT EMPLOYEE_ID
+						FROM dbo.RESPFIT
+						WHERE Org2_ID = '111225'
+							AND YEAR(START_DATE) = 2018
+							AND PPE_ID IN ('10096', '10118', '10119', '10120', '10477', '10478', '10479')
+						GROUP BY EMPLOYEE_ID
+						HAVING COUNT(DISTINCT PPE_ID) = 3)
+	AND P.ORG2_ID = '111225'
+	AND C.Review_Category_ID = 2
+	AND C.Level_ID <> 4
+	AND YEAR(C.TEST_DATE) = 2018

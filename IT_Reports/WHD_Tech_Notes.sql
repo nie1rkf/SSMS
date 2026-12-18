@@ -1,0 +1,10 @@
+select *
+from dbo.TECH_NOTE
+where TECHNICIAN_ID = 16
+	and CREATION_DATE between '2/1/2015' and '2/7/2015'
+
+
+update dbo.TECH_NOTE
+set TECH_NOTE_DATE = '2015-02-04 15:27:44.000'
+	, CREATION_DATE = '2015-02-04 15:27:44.000'
+where TECH_NOTE_ID = 98941

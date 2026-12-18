@@ -1,0 +1,165 @@
+DECLARE @PARM_CLIENTID			VARCHAR(12)
+DECLARE @PARM_FACILITYID		VARCHAR(12)
+DECLARE @PARM_EMPLOYMENT_STATUS	VARCHAR(12)
+DECLARE @PARM_TESTNo			VARCHAR(20)
+DECLARE @PARM_GROUP				VARCHAR(75)
+
+SET @PARM_CLIENTID = '102457'
+SET @PARM_FACILITYID = '151868'
+SET @PARM_EMPLOYMENT_STATUS = 'Active'
+SET @PARM_TESTNo = 205
+SET @PARM_GROUP = 'FACILITY'
+
+IF OBJECT_ID('tempdb..#TMP_EX') IS NOT NULL
+    DROP TABLE #TMP_EX
+
+CREATE TABLE #TMP_EX
+(
+	EMPLOYEE_ID	VARCHAR(25)
+)
+
+IF OBJECT_ID('tempdb..#TBL_TEMP') IS NOT NULL
+    DROP TABLE #TBL_TEMP
+
+CREATE TABLE #TBL_TEMP
+(	
+	EMPLOYEE_ID		VARCHAR(25)
+	, USE_ID		VARCHAR(20)
+	, USE_ID_VALUE	VARCHAR(25)
+	, LNF_NAME		VARCHAR(250)
+	, ORG2_ID		VARCHAR(12)
+	, ORG2_NAME		VARCHAR(50)
+	, ORG9_ID		VARCHAR(12)
+	, ORG9_NAME		VARCHAR(50)
+	, Test_ID		INT
+	, TestName		VARCHAR(75)
+	, LAST_TEST		DATETIME
+	, EXP_Date		DATETIME
+	, ScheduleNow	VARCHAR(5)
+	, [Priority]	VARCHAR(25)
+	, PriorityValue	INT
+)
+
+INSERT INTO #TMP_EX 
+	SELECT	DISTINCT EMPLOYEE_ID
+	FROM dbo.EXMPGM_PERSON_REQUIRED_EXAM
+	WHERE ORG2_ID = @PARM_CLIENTID
+		AND (ORG9_ID = @PARM_FACILITYID OR @PARM_FACILITYID IS NULL)
+		AND Exclusive = 1
+
+	INSERT INTO #TBL_TEMP
+	SELECT	EMPLOYEE_ID		
+			, USE_ID		
+			, USE_ID_VALUE	
+			, LNF_NAME		
+			, ORG2_ID		
+			, ORG2_NAME		
+			, ORG9_ID		
+			, ORG9_NAME		
+			, Test_ID		
+			, TestName		
+			, LAST_TEST		
+			, EXP_Date		
+			, ScheduleNow	
+			, [Priority]	
+			, PriorityValue	
+	FROM
+	(
+		SELECT	REQ.EMPLOYEE_ID
+				, O2.USE_ID
+				, CASE WHEN O2.USE_ID = 'EID' THEN SECOND_ID
+					WHEN O2.USE_ID = 'GID' THEN SOCIAL_ID	
+					WHEN O2.USE_ID = 'NONE' THEN ''
+					ELSE REQ.EMPLOYEE_ID END AS USE_ID_VALUE
+				, P.LAST_NAME + COALESCE(', ' + P.FIRST_NAME, '') + COALESCE(' ' + P.NICKNAME, '') AS LNF_NAME
+				, REQ.ORG2_ID
+				, O2.ORG_NAME AS ORG2_NAME
+				, REQ.ORG9_ID
+				, O9.ORG_NAME AS ORG9_NAME
+				, REQ.Test_ID
+				, REQ.TestName
+				, MRT.Last_Test
+				, CONVERT(DATE, DATEADD(year, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 1 ELSE Cycle.years END, 
+									 DATEADD(month, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.months END ,
+											 DATEADD(day, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.days END, MRT.Last_Test)))) AS EXP_Date 
+				, CASE WHEN CONVERT(date,
+								 COALESCE(
+										 DATEADD(day, COALESCE(Cycle.[DefaultScheduleWindowDays], 60) * -1,
+											 DATEADD(year, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 1 ELSE Cycle.years END, 
+												 DATEADD(month, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.months END ,
+														 DATEADD(day, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.days END, MRT.Last_Test)))), GETDATE())) < = GETDATE() THEN 'Yes' 
+						ELSE 'No' END AS 'ScheduleNow'
+
+				, CASE	WHEN MRT.Last_Test IS NULL THEN 'Never Tested'
+						WHEN CONVERT(date,
+								 COALESCE(
+									 DATEADD(day, COALESCE(Cycle.[DefaultScheduleWindowDays], 60) * -1,
+										 DATEADD(year, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 1 ELSE Cycle.years END, 
+											 DATEADD(month, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.months END ,
+													 DATEADD(day, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.days END, MRT.Last_Test)))), GETDATE())) > GETDATE() THEN '---'
+						--Exp
+						WHEN CONVERT(date,
+								 DATEADD(year, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 1 ELSE Cycle.years END, 
+									 DATEADD(month, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.months END ,
+										 DATEADD(day, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.days END, MRT.Last_Test)))) >= GETDATE() 	
+						-- Default Schedule Window
+							AND	CONVERT(date,
+									COALESCE(
+										 DATEADD(day, COALESCE(Cycle.[DefaultScheduleWindowDays], 60) * -1,
+											 DATEADD(year, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 1 ELSE Cycle.years END, 
+												 DATEADD(month, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.months END ,
+														 DATEADD(day, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.days END, MRT.Last_Test)))), GETDATE())) < = GETDATE() THEN 'Normal'
+						WHEN CONVERT(date,
+								DATEADD(year, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 1 ELSE Cycle.years END, 
+									DATEADD(month, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.months END ,
+											DATEADD(day, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.days END, MRT.Last_Test)))) <= GETDATE() THEN 'Expired' 
+						ELSE '' END AS 'Priority' 
+
+				, CASE	WHEN MRT.Last_Test IS NULL THEN 1
+						WHEN CONVERT(date,
+								 COALESCE(
+										 DATEADD(day, COALESCE(Cycle.[DefaultScheduleWindowDays], 60) * -1,
+											 DATEADD(year, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 1 ELSE Cycle.years END, 
+												 DATEADD(month, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.months END ,
+														 DATEADD(day, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.days END, MRT.Last_Test)))), GETDATE())) > GETDATE() THEN 9
+						--Exp
+						WHEN CONVERT(date,
+								DATEADD(year, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 1 ELSE Cycle.years END, 
+									DATEADD(month, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.months END ,
+											DATEADD(day, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.days END, MRT.Last_Test)))) >= GETDATE()
+						-- Default Schedule Window
+							AND	CONVERT(date,
+									COALESCE(
+										 DATEADD(day, COALESCE(Cycle.[DefaultScheduleWindowDays], 60) * -1,
+											 DATEADD(year, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 1 ELSE Cycle.years END, 
+												 DATEADD(month, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.months END ,
+														 DATEADD(day, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.days END, MRT.Last_Test)))), GETDATE())) < = GETDATE() THEN 3
+						WHEN CONVERT(date,
+								DATEADD(year, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 1 ELSE Cycle.years END, 
+									DATEADD(month, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.months END ,
+											DATEADD(day, CASE WHEN Cycle.EMPLOYEE_ID IS NULL THEN 0 ELSE Cycle.days END, MRT.Last_Test)))) <= GETDATE() THEN 2
+						ELSE 0 END AS 'PriorityValue' 
+
+		FROM dbo.EXMPGM_PERSON_REQUIRED_EXAM REQ 
+			INNER JOIN dbo.PERSONNEL P ON P.EMPLOYEE_ID = REQ.EMPLOYEE_ID
+			INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = REQ.ORG2_ID
+			INNER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = REQ.ORG9_ID
+			LEFT OUTER JOIN dbo.EXMPGM_Most_Recent_Test MRT ON MRT.EMPLOYEE_ID = REQ.EMPLOYEE_ID 
+															AND MRT.Test_ID = REQ.Test_ID
+			LEFT OUTER JOIN dbo.EXMPGM_PERS_EXAM_CYCLE Cycle ON Cycle.EMPLOYEE_ID  = REQ.EMPLOYEE_ID 
+															AND Cycle.Test_ID = REQ.Test_ID
+			LEFT OUTER JOIN #TMP_EX EX ON EX.EMPLOYEE_ID = REQ.EMPLOYEE_ID 
+		WHERE REQ.ORG2_ID = @PARM_CLIENTID
+			AND (REQ.ORG9_ID = @PARM_FACILITYID OR @PARM_FACILITYID IS NULL)
+			AND (EX.EMPLOYEE_ID IS NULL OR (EX.EMPLOYEE_ID IS NOT NULL AND REQ.Exclusive = 1))
+			AND P.EMPLOYMENT_STATUS = @PARM_EMPLOYMENT_STATUS
+			AND REQ.Test_ID = @PARM_TESTNo
+	) X
+	WHERE PriorityValue NOT IN (9)
+
+SELECT * 
+FROM #TBL_TEMP
+ORDER BY LNF_NAME
+
+DROP TABLE #TMP_EX
+DROP TABLE #TBL_TEMP

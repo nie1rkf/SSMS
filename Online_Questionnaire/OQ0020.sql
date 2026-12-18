@@ -1,0 +1,50 @@
+DECLARE @PARM_Status AS VARCHAR(50)
+
+SET @PARM_Status = 'COMPL'
+
+SELECT XID
+	, ORG2_ID
+	, ORG2_NAME
+	, ORG9_ID
+	, ORG9_NAME
+	, USE_ID_VALUE
+	, LNF_NAME
+	, QuestionnaireID
+	, BATCHID
+	, WO_No
+	, Source
+	, QUES_STATUS
+	, CL_LEVEL
+FROM
+( 
+	SELECT PQ.ParticipantID AS XID
+		, OrgID AS ORG2_ID
+		, O2.ORG_NAME AS ORG2_NAME
+		, P.ORG9_ID
+		, O9.ORG_NAME AS ORG9_NAME
+		, COALESCE(SECOND_ID, ParticipantID) USE_ID_VALUE
+		, LAST_NAME + COALESCE(' ' + NICKNAME, '') + ', ' + FIRST_NAME + COALESCE(' ' + MIDDLE_NAME, '') As LNF_NAME
+		, PQ.QuestionnaireID
+		, PQ.BATCHID
+		, PQ.WorkorderID AS WO_No
+		, Source_Type AS Source
+		, CASE WHEN C.Status <> 'COMPL' OR C.Status IS NULL THEN PQ.Status ELSE 'Completed' END AS QUES_STATUS
+		, LEV.Title AS CL_LEVEL
+
+	FROM dbo.ParticipantQues PQ
+		INNER JOIN dbo.QOrders QO ON QO.QOrderID = PQ.QOrderID
+		LEFT JOIN DataPipe_PROD.dbo.EXM_Clearance C ON C.EMPLOYEE_ID = PQ.ParticipantID 
+										AND C.TEST_DATE = PQ.APPLY_DATE
+										AND C.TEST_TIME = PQ.APPLY_TIME
+		LEFT JOIN DataPipe_PROD.dbo.PERSONNEL P ON P.EMPLOYEE_ID = PQ.ParticipantID
+		INNER JOIN DataPipe_PROD.dbo.ORGINFO O2 ON O2.ORG_INFO_ID = QO.ORGID
+		LEFT JOIN DataPipe_PROD.dbo.ORGINFO O9 ON O9.ORG_INFO_ID = P.ORG9_ID
+		LEFT JOIN DataPipe_PROD.dbo.EXM_ClearanceLevels LEV ON LEV.Level_ID = C.Level_ID
+		LEFT JOIN DataPipe_PROD.dbo.BATCH B ON B.BATCH_ID = PQ.BATCHID
+) CL
+--WHERE QUES_STATUS IN ('Processed', 'Processing')
+	--AND ORG2_NAME NOT LIKE 'EXAMINETICS%'
+ORDER BY ORG2_NAME, ORG9_NAME, LNF_NAME
+
+
+

@@ -1,0 +1,172 @@
+<?xml version="1.0"?>
+<SqlWorkbenchSqlProject xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Name="Sandbox">
+  <Items>
+    <LogicalFolder Name="Connections" Type="2" Sorted="true">
+      <Items>
+        <ConnectionNode Name="FRAMAURO\DELTA:TPA\rfrain">
+          <Created>2015-06-17T08:11:13.6103348-05:00</Created>
+          <Type>SQL</Type>
+          <Server>FRAMAURO\DELTA</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB>DataPipe_Deleted</InitialDB>
+          <LoginTimeout>15</LoginTimeout>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+        <ConnectionNode Name="MERCATOR\ALPHA:TPA\rfrain">
+          <Created>2015-06-17T14:26:28.2778853-05:00</Created>
+          <Type>SQL</Type>
+          <Server>MERCATOR\ALPHA</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB>DataPipe_PROD</InitialDB>
+          <LoginTimeout>15</LoginTimeout>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+        <ConnectionNode Name="VESCONTE\TANGO:TPA\rfrain">
+          <Created>2015-06-24T10:01:05.1719891-05:00</Created>
+          <Type>SQL</Type>
+          <Server>VESCONTE\TANGO</Server>
+          <UserName />
+          <Authentication>Windows Authentication</Authentication>
+          <InitialDB />
+          <LoginTimeout>15</LoginTimeout>
+          <ExecutionTimeout>0</ExecutionTimeout>
+          <ConnectionProtocol>NotSpecified</ConnectionProtocol>
+          <ApplicationName>Microsoft SQL Server Management Studio - Query</ApplicationName>
+        </ConnectionNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Queries" Type="0" Sorted="true">
+      <Items>
+        <FileNode Name="1-DataPipe_Deleted_Create_EXMPGM_Tables.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>1-DataPipe_Deleted_Create_EXMPGM_Tables.sql</FullPath>
+        </FileNode>
+        <FileNode Name="2-DataPipe_Deleted_Change_Column_Names.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>2-DataPipe_Deleted_Change_Column_Names.sql</FullPath>
+        </FileNode>
+        <FileNode Name="3-Update RECORD_DELETED nulls.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>3-Update RECORD_DELETED nulls.sql</FullPath>
+        </FileNode>
+        <FileNode Name="4-DataPipe_PROD_Table_DeleteLog_Triggers.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>4-DataPipe_PROD_Table_DeleteLog_Triggers.sql</FullPath>
+        </FileNode>
+        <FileNode Name="5-Alter TGR_BatchDelete.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>5-Alter TGR_BatchDelete.sql</FullPath>
+        </FileNode>
+        <FileNode Name="6-Create up_EXM_EmployeeDelete.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:FRAMAURO\DELTA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>FRAMAURO\DELTA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>6-Create up_EXM_EmployeeDelete.sql</FullPath>
+        </FileNode>
+        <FileNode Name="7-Create EXM_EMPLOYEE_MERGE.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>7-Create EXM_EMPLOYEE_MERGE.sql</FullPath>
+        </FileNode>
+        <FileNode Name="8-Create up_EXM_ParticipantBatch_Delete.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>8-Create up_EXM_ParticipantBatch_Delete.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Anthony.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Anthony.sql</FullPath>
+        </FileNode>
+        <FileNode Name="EXM_ParticipantBatch_Delete_NEW.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:FRAMAURO\DELTA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>FRAMAURO\DELTA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>EXM_ParticipantBatch_Delete_NEW.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Create Customer Scripts.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:FRAMAURO\DELTA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>FRAMAURO\DELTA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Create Customer Scripts.sql</FullPath>
+        </FileNode>
+        <FileNode Name="EXM_EMPLOYEE_MERGE_EXMPGM tables.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:FRAMAURO\DELTA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>FRAMAURO\DELTA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>EXM_EMPLOYEE_MERGE_EXMPGM tables.sql</FullPath>
+        </FileNode>
+        <FileNode Name="Scanning Attachments.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>Scanning Attachments.sql</FullPath>
+        </FileNode>
+        <FileNode Name="SQL_sp_rename_COLUMNS Script.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:FRAMAURO\DELTA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>FRAMAURO\DELTA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>SQL_sp_rename_COLUMNS Script.sql</FullPath>
+        </FileNode>
+        <FileNode Name="SSRS EXAM_PROD Reports.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>SSRS EXAM_PROD Reports.sql</FullPath>
+        </FileNode>
+        <FileNode Name="T0_T1 Cleanup.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>T0_T1 Cleanup.sql</FullPath>
+        </FileNode>
+        <FileNode Name="TRIGGERS - All DeletedLog .sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:FRAMAURO\DELTA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>FRAMAURO\DELTA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>TRIGGERS - All DeletedLog .sql</FullPath>
+        </FileNode>
+        <FileNode Name="TRIGGERS - Context_Info Code Section.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>TRIGGERS - Context_Info Code Section.sql</FullPath>
+        </FileNode>
+        <FileNode Name="TRIGGERS - Find_All_In_Database.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:MERCATOR\ALPHA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>MERCATOR\ALPHA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>TRIGGERS - Find_All_In_Database.sql</FullPath>
+        </FileNode>
+        <FileNode Name="up_EXM_Company_Delete.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:FRAMAURO\DELTA:True</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>FRAMAURO\DELTA</AssociatedConnSrvName>
+          <AssociatedConnUserName />
+          <FullPath>up_EXM_Company_Delete.sql</FullPath>
+        </FileNode>
+      </Items>
+    </LogicalFolder>
+    <LogicalFolder Name="Miscellaneous" Type="3" Sorted="true">
+      <Items />
+    </LogicalFolder>
+  </Items>
+</SqlWorkbenchSqlProject>

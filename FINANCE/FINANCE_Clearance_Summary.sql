@@ -1,0 +1,172 @@
+DECLARE @PARM_CLIENTID	VARCHAR(12)
+DECLARE @PARM_START		DATETIME
+DECLARE @PARM_STOP		DATETIME
+DECLARE @PARM_INCLUDE	VARCHAR(10)
+
+SET @PARM_CLIENTID = '102457'
+SET @PARM_START = '12/29/2013'
+SET @PARM_STOP = '1/25/2014'
+
+DECLARE @TBL_SUMMARY TABLE
+(
+	ORG2_ID	VARCHAR(12)
+	, ORG_NAME				VARCHAR(50)
+	, ORG2_CLEARANCE_CT		INT
+	, ORG2_INVOICE_READY	INT
+)
+
+DECLARE @TBL_FINAL TABLE
+(
+	PK						INT
+	, ORG2_ID				VARCHAR(12)
+	, ORG_NAME				VARCHAR(50)
+	, ORG2_CLEARANCE_CT		INT
+	, ORG2_INVOICE_READY	INT
+	, WO_No					VARCHAR(20)
+	, CLEARANCE_CT			INT
+	, INVOICE_READY			INT
+	, WOL_No				VARCHAR(20)
+	, SERVICE_DATE			DATETIME
+	, WOL_DESCRIPTION		VARCHAR(200)
+	, WOL_INVOICE_READY		INT
+)
+
+INSERT INTO @TBL_SUMMARY
+	SELECT	A.ORG2_ID
+			, O2.ORG_NAME
+			, SUM(A.ORG2_CLEARANCE_CT) AS ORG2_CLEARANCE_CT
+			, SUM(B.ORG2_INVOICE_READY) AS ORG2_INVOICE_READY
+	FROM
+	(
+			SELECT	C.ORG2_ID
+					, COALESCE(WO_No, 'B' + C.BATCH_ID) AS WO_No
+					, COUNT(C.EMPLOYEE_ID) AS ORG2_CLEARANCE_CT
+			FROM dbo.EXM_Clearance C
+				INNER JOIN dbo.BATCH B ON B.BATCH_ID = C.BATCH_ID
+			WHERE (C.ORG2_ID = @PARM_CLIENTID OR @PARM_CLIENTID IS NULL)
+				AND C.TEST_DATE BETWEEN @PARM_START AND @PARM_STOP
+				AND C.Protocol_ID IN (2,13, 14, 15,16, 17, 20, 21, 22, 23, 25, 27, 28)
+			GROUP BY C.ORG2_ID
+					, COALESCE(WO_No, 'B' + C.BATCH_ID)
+	) A
+		INNER JOIN
+			(
+				SELECT	ORG2_ID
+						, WO_No
+						, SUM(ORG2_INVOICE_READY) AS ORG2_INVOICE_READY
+				FROM
+				(
+					SELECT	DISTINCT C.[Company No_] AS ORG2_ID
+							, WOH.No_ AS WO_No
+							, WOL.No_ AS WOL_No
+							, WOL.Description AS WOL_DESCRIPTION
+							, WOL.[invoice_ready] AS ORG2_INVOICE_READY
+					FROM EXAM_PROD.dbo.[Examinetics$Work Order Header] WOH
+						INNER JOIN EXAM_PROD.dbo.[Examinetics$Work Order Line] WOL	ON	WOL.[Work Order No_] = WOH.No_
+						INNER JOIN EXAM_PROD.dbo.Examinetics$panel P ON P.panel_no = WOL.No_
+						INNER JOIN EXAM_PROD.dbo.Examinetics$panel_line PL ON PL.panel_no = P.panel_no
+						INNER JOIN EXAM_PROD.dbo.Examinetics$test T ON T.test_no = pl.test_no
+																	AND T.test_no IN ('3130', '3140')
+						INNER JOIN EXAM_PROD.dbo.[Examinetics$Contact] C ON C.No_ = WOH.[Customer No_]
+				) T
+				GROUP BY ORG2_ID
+						, WO_No
+			) B ON B.ORG2_ID = A.ORG2_ID COLLATE SQL_Latin1_General_CP1_CI_AS
+				AND B.WO_No = A.WO_No COLLATE SQL_Latin1_General_CP1_CI_AS
+		INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = A.ORG2_ID
+	GROUP BY A.ORG2_ID
+			, O2.ORG_NAME
+
+--SELECT * FROM @TBL_SUMMARY
+
+INSERT INTO @TBL_FINAL
+	SELECT	1 AS PK
+			, A.ORG2_ID
+			, O2.ORG_NAME
+			, NULL AS ORG2_CLEARANCE_CT
+			, NULL AS ORG2_INVOICE_READY
+			, A.WO_No
+			, A.CLEARANCE_CT
+			, B.INVOICE_READY
+			, C.WOL_No
+			, C.SERVICE_DATE
+			, C.WOL_DESCRIPTION
+			, C.INVOICE_READY
+	FROM
+	(
+		SELECT	C.ORG2_ID
+				, COALESCE(B.WO_No, 'B' + B.BATCH_ID) AS WO_No
+				, COUNT(C.EMPLOYEE_ID) AS CLEARANCE_CT
+		FROM dbo.EXM_Clearance C
+			INNER JOIN dbo.BATCH B ON B.BATCH_ID = C.BATCH_ID
+		WHERE (C.ORG2_ID = @PARM_CLIENTID OR @PARM_CLIENTID IS NULL)
+			AND C.TEST_DATE BETWEEN @PARM_START AND @PARM_STOP
+			AND C.Protocol_ID IN (2,13, 14, 15,16, 17, 20, 21, 22, 23, 25, 27, 28)
+		GROUP BY C.ORG2_ID
+				, COALESCE(B.WO_No, 'B' + B.BATCH_ID)
+	) A
+		INNER JOIN
+			(
+				SELECT	ORG2_ID
+						, WO_No
+						, SUM(INVOICE_READY) AS INVOICE_READY
+				FROM
+				(
+					SELECT	DISTINCT C.[Company No_] AS ORG2_ID
+							, WOH.No_ AS WO_No
+							, WOL.No_ AS WOL_No
+							, WOL.Description AS WOL_DESCRIPTION
+							, WOL.[invoice_ready] AS INVOICE_READY
+					FROM EXAM_PROD.dbo.[Examinetics$Work Order Header] WOH
+						INNER JOIN EXAM_PROD.dbo.[Examinetics$Work Order Line] WOL	ON	WOL.[Work Order No_] = WOH.No_
+						INNER JOIN EXAM_PROD.dbo.Examinetics$panel P ON P.panel_no = WOL.No_
+						INNER JOIN EXAM_PROD.dbo.Examinetics$panel_line PL ON PL.panel_no = P.panel_no
+						INNER JOIN EXAM_PROD.dbo.Examinetics$test T ON T.test_no = pl.test_no
+																	AND T.test_no IN ('3130', '3140')
+						INNER JOIN EXAM_PROD.dbo.[Examinetics$Contact] C ON C.No_ = WOH.[Customer No_]
+				) T
+				GROUP BY ORG2_ID
+						, WO_No
+			) B ON B.ORG2_ID = A.ORG2_ID COLLATE SQL_Latin1_General_CP1_CI_AS
+				AND B.WO_No = A.WO_No COLLATE SQL_Latin1_General_CP1_CI_AS
+		INNER JOIN
+			(
+				SELECT	ORG2_ID
+						, WO_No
+						, SERVICE_DATE
+						, WOL_No
+						, WOL_DESCRIPTION
+						, INVOICE_READY
+				FROM
+				(
+					SELECT	DISTINCT C.[Company No_] AS ORG2_ID
+							, WOH.No_ AS WO_No
+							, WOH.[Service End Date] AS SERVICE_DATE
+							, WOL.No_ AS WOL_No
+							, WOL.Description AS WOL_DESCRIPTION
+							, WOL.[invoice_ready] AS INVOICE_READY
+					FROM EXAM_PROD.dbo.[Examinetics$Work Order Header] WOH
+						INNER JOIN EXAM_PROD.dbo.[Examinetics$Work Order Line] WOL	ON	WOL.[Work Order No_] = WOH.No_
+						INNER JOIN EXAM_PROD.dbo.Examinetics$panel P ON P.panel_no = WOL.No_
+						INNER JOIN EXAM_PROD.dbo.Examinetics$panel_line PL ON PL.panel_no = P.panel_no
+						INNER JOIN EXAM_PROD.dbo.Examinetics$test T ON T.test_no = pl.test_no
+																	AND T.test_no IN ('3130', '3140')
+						INNER JOIN EXAM_PROD.dbo.[Examinetics$Contact] C ON C.No_ = WOH.[Customer No_]
+				) T
+			) C ON C.ORG2_ID = A.ORG2_ID COLLATE SQL_Latin1_General_CP1_CI_AS
+				AND C.WO_No = A.WO_No COLLATE SQL_Latin1_General_CP1_CI_AS
+		INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = A.ORG2_ID
+	WHERE A.CLEARANCE_CT <> B.INVOICE_READY
+
+UPDATE T
+SET ORG2_CLEARANCE_CT = S.ORG2_CLEARANCE_CT
+	, ORG2_INVOICE_READY = S.ORG2_INVOICE_READY
+FROM @TBL_FINAL T
+	INNER JOIN @TBL_SUMMARY S ON S.ORG2_ID = T.ORG2_ID
+
+SELECT * 
+FROM @TBL_FINAL
+--WHERE ORG2_INVOICE_READY > 0
+ORDER BY ORG_NAME
+		, WO_No
+

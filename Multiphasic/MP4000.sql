@@ -1,0 +1,163 @@
+
+DECLARE @PARM_YR			INT
+DECLARE @PARM_MONTH			INT
+DECLARE @PARM_TEST_CATEGORY	VARCHAR(50)
+
+SET @PARM_YR = 2019
+SET @PARM_MONTH = 8
+SET @PARM_TEST_CATEGORY = '1'--, 2, 3'	-- 1=ECG; 2=ILOX; 3=XRAY
+
+IF OBJECT_ID('tempdb..#TBL_TEMP') IS NOT NULL
+	DROP TABLE #TBL_TEMP
+
+CREATE TABLE #TBL_TEMP
+(
+	TEST_TYPE			VARCHAR(10)
+	, ORG2_ID			VARCHAR(12)
+	, ORG2_NAME			VARCHAR(50)
+	, ORG9_ID			VARCHAR(12)
+	, ORG9_NAME			VARCHAR(50)
+	, WO_No				VARCHAR(20)
+	, BATCH_ID			VARCHAR(20)
+	, Unit				VARCHAR(200)
+	, TEST_DATE			DATETIME
+	, Rcvd_Date			DATETIME
+	, ECG_Date_Keyed	DATETIME
+	, TEST_CT			INT
+)
+
+IF CHARINDEX('1', @PARM_TEST_CATEGORY) > 0
+BEGIN
+	INSERT INTO #TBL_TEMP
+		SELECT	DISTINCT 'ECG' AS TEST_TYPE
+				, COALESCE(X.ORG2_ID, B.Company_No) AS ORG2_ID
+				, COALESCE(X.ORG2_NAME, O.ORG_NAME) AS ORG2_NAME
+				, COALESCE(X.ORG9_ID, '999999') AS ORG9_ID
+				, COALESCE(X.ORG9_NAME, 'Not Processed') AS ORG9_NAME
+				, B.WO_No
+				, B.BATCH_ID 
+				, CASE	WHEN LEN(B.Source_Detail) = 1 AND B.Source_Type = 'UNIT' THEN 'UN1000' + B.Source_Detail 
+						WHEN LEN(B.Source_Detail) = 2 AND B.Source_Type = 'UNIT' THEN 'UN100' + B.Source_Detail
+						ELSE B.Source_Detail END AS Unit
+				, COALESCE(X.TEST_DATE, B.Start) AS TEST_DATE
+				, B.Date_Received_DCP AS Rcvd_Date
+				, B.ECG_Date_Keyed
+				, COALESCE(X.CT, B.ECG_Tests_Expected) AS TEST_CT
+		FROM dbo.BATCH B
+			INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = B.Company_No
+			LEFT OUTER JOIN
+				(			
+					SELECT	E.ORG2_ID
+							, O2.ORG_NAME AS ORG2_NAME
+							, E.ORG9_ID
+							, O9.ORG_NAME AS ORG9_NAME
+							, E.BATCH_ID
+							, E.TEST_DATE
+							, COUNT(E.EMPLOYEE_ID) AS CT
+					FROM dbo.ECG E
+						INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = E.ORG2_ID
+						LEFT OUTER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = E.ORG9_ID
+					GROUP BY ORG2_ID
+							, O2.ORG_NAME
+							, ORG9_ID
+							, O9.ORG_NAME
+							, E.BATCH_ID
+							, E.TEST_DATE
+				) X ON X.BATCH_ID = B.BATCH_ID
+			WHERE Year(B.Date_Received_DCP) = @PARM_YR
+				AND Month(B.Date_Received_DCP) = @PARM_MONTH
+				AND B.ECG_Tests_Expected > 0
+END
+IF CHARINDEX('2', @PARM_TEST_CATEGORY) > 0
+BEGIN
+	INSERT INTO #TBL_TEMP
+		SELECT	DISTINCT 'ILOX' AS TEST_TYPE
+				, COALESCE(X.ORG2_ID, B.Company_No) AS ORG2_ID
+				, COALESCE(X.ORG2_NAME, O.ORG_NAME) AS ORG2_NAME
+				, COALESCE(X.ORG9_ID, '999999') AS ORG9_ID
+				, COALESCE(X.ORG9_NAME, 'Not Processed') AS ORG9_NAME
+				, B.WO_No
+				, B.BATCH_ID 
+				, CASE	WHEN LEN(B.Source_Detail) = 1 AND B.Source_Type = 'UNIT' THEN 'UN1000' + B.Source_Detail 
+						WHEN LEN(B.Source_Detail) = 2 AND B.Source_Type = 'UNIT' THEN 'UN100' + B.Source_Detail
+						WHEN B.Source_Type = 'ONLINE' THEN LEFT(B.Source_Detail, 10)
+						ELSE B.Source_Detail END AS Unit
+				, COALESCE(X.TEST_DATE, B.Start) AS TEST_DATE
+				, B.Date_Received_DCP AS Rcvd_Date
+				, B.ECG_Date_Keyed
+				, COALESCE(X.CT, B.ILOX_Tests_Expected) AS TEST_CT
+		FROM dbo.BATCH B
+			INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = B.Company_No
+			LEFT OUTER JOIN
+				(			
+					SELECT	I.ORG2_ID
+							, O2.ORG_NAME AS ORG2_NAME
+							, I.ORG9_ID
+							, O9.ORG_NAME AS ORG9_NAME
+							, I.BATCH_ID
+							, I.TEST_DATE
+							, COUNT(I.EMPLOYEE_ID) AS CT
+					FROM dbo.ILOX I
+						INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = I.ORG2_ID
+						LEFT OUTER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = I.ORG9_ID
+					GROUP BY ORG2_ID
+							, O2.ORG_NAME
+							, ORG9_ID
+							, O9.ORG_NAME
+							, I.BATCH_ID
+							, I.TEST_DATE
+				) X ON X.BATCH_ID = B.BATCH_ID
+			WHERE Year(B.Date_Received_DCP) = @PARM_YR
+				AND Month(B.Date_Received_DCP)= @PARM_MONTH
+				AND B.ILOX_Tests_Expected > 0
+
+END
+
+IF CHARINDEX('3', @PARM_TEST_CATEGORY) > 0
+BEGIN
+	INSERT INTO #TBL_TEMP
+		SELECT	DISTINCT 'X-Ray' AS TEST_TYPE
+				, COALESCE(X.ORG2_ID, B.Company_No) AS ORG2_ID
+				, COALESCE(X.ORG2_NAME, O.ORG_NAME) AS ORG2_NAME
+				, COALESCE(X.ORG9_ID, '999999') AS ORG9_ID
+				, COALESCE(X.ORG9_NAME, 'Not Processed') AS ORG9_NAME
+				, B.WO_No
+				, B.BATCH_ID 
+				, CASE	WHEN LEN(B.Source_Detail) = 1 AND B.Source_Type = 'UNIT' THEN 'UN1000' + B.Source_Detail 
+						WHEN LEN(B.Source_Detail) = 2 AND B.Source_Type = 'UNIT' THEN 'UN100' + B.Source_Detail
+						WHEN B.Source_Type = 'ONLINE' THEN LEFT(B.Source_Detail, 10)
+						ELSE B.Source_Detail END AS Unit
+				, COALESCE(X.TEST_DATE, B.Start) AS TEST_DATE
+				, B.Date_Received_DCP AS Rcvd_Date
+				, B.ECG_Date_Keyed
+				, COALESCE(X.CT, B.Xray_Tests_Expected) AS TEST_CT
+		FROM dbo.BATCH B
+			INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = B.Company_No
+			LEFT OUTER JOIN
+				(			
+					SELECT	I.ORG2_ID
+							, O2.ORG_NAME AS ORG2_NAME
+							, I.ORG9_ID
+							, O9.ORG_NAME AS ORG9_NAME
+							, I.BATCH_ID
+							, I.TEST_DATE
+							, COUNT(I.EMPLOYEE_ID) AS CT
+					FROM dbo.XRAY I
+						INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = I.ORG2_ID
+						LEFT OUTER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = I.ORG9_ID
+					GROUP BY ORG2_ID
+							, O2.ORG_NAME
+							, ORG9_ID
+							, O9.ORG_NAME
+							, I.BATCH_ID
+							, I.TEST_DATE
+				) X ON X.BATCH_ID = B.BATCH_ID
+			WHERE Year(B.Date_Received_DCP) = @PARM_YR
+				AND Month(B.Date_Received_DCP)= @PARM_MONTH
+				AND B.XRay_Tests_Expected > 0
+END
+SELECT *
+FROM #TBL_TEMP
+ORDER BY TEST_TYPE
+		, ORG2_NAME
+		, ORG9_NAME

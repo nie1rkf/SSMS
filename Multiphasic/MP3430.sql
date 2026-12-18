@@ -1,0 +1,662 @@
+
+DECLARE @PARM_CLIENTID		VARCHAR(12)
+DECLARE @PARM_FACILITYID	VARCHAR(12)
+DECLARE @PARM_EVENTID		VARCHAR(20)
+DECLARE @PARM_BATCHID		VARCHAR(20)
+DECLARE @PARM_START			DATETIME
+DECLARE @PARM_STOP			DATETIME
+
+SET @PARM_CLIENTID = '100692'
+--SET @PARM_FACILITYID = '273686'
+SET @PARM_EVENTID = '725235'
+--SET @PARM_BATCHID = '418436'
+--SET @PARM_START = '1/1/2019'
+--SET @PARM_STOP = '12/31/2019'
+
+IF OBJECT_ID('tempdb..#TBL_ORG9') IS NOT NULL
+    DROP TABLE #TBL_ORG9
+
+CREATE TABLE #TBL_ORG9
+(
+	ORG2_ID			VARCHAR(12)
+	, ORG9_ID		VARCHAR(12)
+)
+
+IF OBJECT_ID('tempdb..#TBL_EVENT') IS NOT NULL
+   DROP TABLE #TBL_EVENT
+
+CREATE TABLE #TBL_EVENT
+(
+	TEST_TYPE		VARCHAR(25)
+	, EMPLOYEE_ID	VARCHAR(25)
+	, ORG2_ID		VARCHAR(12)
+	, ORG9_ID		VARCHAR(12)
+	, EVENT_ID		VARCHAR(20)
+	, BATCH_ID		VARCHAR(20)
+	, TEST_DATE		DATETIME
+	, TEST_TIME		DATETIME
+)
+
+IF OBJECT_ID('tempdb..#TBL_BATCH') IS NOT NULL
+   DROP TABLE #TBL_BATCH
+
+CREATE TABLE #TBL_BATCH
+(
+	TEST_TYPE		VARCHAR(25)
+	, EMPLOYEE_ID	VARCHAR(25)
+	, ORG2_ID		VARCHAR(12)
+	, ORG9_ID		VARCHAR(12)
+	, EVENT_ID		VARCHAR(20)
+	, BATCH_ID		VARCHAR(20)
+	, TEST_DATE		DATETIME
+	, TEST_TIME		DATETIME
+)
+
+IF OBJECT_ID('tempdb..#TBL_FINAL') IS NOT NULL
+   DROP TABLE #TBL_FINAL
+
+CREATE TABLE #TBL_FINAL
+(
+	TEST_TYPE		VARCHAR(25)
+	, EMPLOYEE_ID	VARCHAR(25)
+	, ORG2_ID		VARCHAR(12)
+	, ORG9_ID		VARCHAR(12)
+	, EVENT_ID		VARCHAR(20)
+	, BATCH_ID		VARCHAR(20)
+	, TEST_DATE		DATETIME
+	, TEST_TIME		DATETIME
+)
+
+INSERT INTO #TBL_ORG9
+	SELECT	COMPANY		AS ORG2_ID
+			, ORG_ID	AS ORG9_ID
+	FROM dbo.EXM_ORGINFO
+	WHERE COMPANY = @PARM_CLIENTID
+		AND INACTIVE = 0
+	--WHERE ORG_ID IN (@PARM_FACILITYID) 
+
+IF @PARM_EVENTID IS NOT NULL
+BEGIN
+	INSERT INTO #TBL_EVENT
+		SELECT 	T.TEST_TYPE, P.EMPLOYEE_ID, P.ORG2_ID, P.ORG9_ID, T.EVENT_ID, T.BATCH_ID, T.TEST_DATE, T.TEST_TIME
+		FROM dbo.PERSONNEL P
+			INNER JOIN #TBL_ORG9 O9 ON O9.ORG9_ID = P.ORG9_ID
+			INNER JOIN
+				(
+					SELECT	'BLOODSAMPLE' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.BLOODSAMPLE X 
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'CLEARANCE' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.EXM_Clearance X
+						INNER JOIN dbo.BATCH B  ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'CVISIT' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.VISIT_DATE AS TEST_DATE, X.VISIT_TIME AS TEST_TIME
+					FROM dbo.CVISIT X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'ECG' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.ECG X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'HEARING' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.HEARING X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+
+					UNION ALL
+					SELECT	'ILOX' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.ILOX X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'IMMUNIZATION' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.IMMUNIZATION_DATE AS TEST_DATE, CONVERT(TIME, X.IMMUNIZATION_DATE) AS TEST_TIME
+					FROM dbo.IMMUNIZATION X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+
+					UNION ALL
+					SELECT	'RESPFIT' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.START_DATE AS TEST_DATE, X.START_TIME AS TEST_TIME
+					FROM dbo.RESPFIT X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'SPIROMETRY' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.SPIROMETRY X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'URINESAMPLE' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.URINESAMPLE X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'VISION' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.VISION X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'XRAY' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.XRAY X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				) T ON T.EMPLOYEE_ID = P.EMPLOYEE_ID
+		WHERE T.EVENT_ID = @PARM_EVENTID
+
+--select * from #TBL_EVENT
+
+	IF @PARM_BATCHID IS NOT NULL
+	BEGIN
+		INSERT INTO #TBL_BATCH
+			SELECT 	TEST_TYPE, EMPLOYEE_ID, ORG2_ID, ORG9_ID, EVENT_ID, BATCH_ID, TEST_DATE, TEST_TIME
+			FROM #TBL_EVENT
+			WHERE BATCH_ID = @PARM_BATCHID
+
+	END
+	ELSE
+	BEGIN
+		INSERT INTO #TBL_BATCH
+			SELECT 	TEST_TYPE, EMPLOYEE_ID, ORG2_ID, ORG9_ID, EVENT_ID, BATCH_ID, TEST_DATE, TEST_TIME
+			FROM #TBL_EVENT
+	END
+
+	IF @PARM_START IS NOT NULL AND @PARM_STOP IS NOT NULL
+	BEGIN
+		INSERT INTO #TBL_FINAL
+			SELECT 	TEST_TYPE, EMPLOYEE_ID, ORG2_ID, ORG9_ID, EVENT_ID, BATCH_ID, TEST_DATE, TEST_TIME
+			FROM #TBL_BATCH
+			WHERE TEST_DATE BETWEEN @PARM_START AND @PARM_STOP
+	END
+	ELSE
+	BEGIN
+		INSERT INTO #TBL_FINAL
+			SELECT 	TEST_TYPE, EMPLOYEE_ID, ORG2_ID, ORG9_ID, EVENT_ID, BATCH_ID, TEST_DATE, TEST_TIME
+			FROM #TBL_BATCH
+	END
+END
+ELSE
+IF @PARM_BATCHID IS NOT NULL
+BEGIN
+	INSERT INTO #TBL_BATCH
+		SELECT 	T.TEST_TYPE, P.EMPLOYEE_ID, P.ORG2_ID, P.ORG9_ID, T.EVENT_ID, T.BATCH_ID, T.TEST_DATE, T.TEST_TIME
+		FROM dbo.PERSONNEL P
+			INNER JOIN #TBL_ORG9 O9 ON O9.ORG9_ID = P.ORG9_ID
+			INNER JOIN
+				(
+					SELECT	'BLOODSAMPLE' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.BLOODSAMPLE X 
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'CLEARANCE' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.EXM_Clearance X
+						INNER JOIN dbo.BATCH B  ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'CVISIT' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.VISIT_DATE AS TEST_DATE, X.VISIT_TIME AS TEST_TIME
+					FROM dbo.CVISIT X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'ECG' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.ECG X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'HEARING' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.HEARING X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'ILOX' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.ILOX X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'IMMUNIZATION' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.IMMUNIZATION_DATE AS TEST_DATE, CONVERT(TIME, X.IMMUNIZATION_DATE) AS TEST_TIME
+					FROM dbo.IMMUNIZATION X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+
+					UNION ALL
+					SELECT	'RESPFIT' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.START_DATE AS TEST_DATE, X.START_TIME AS TEST_TIME
+					FROM dbo.RESPFIT X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'SPIROMETRY' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.SPIROMETRY X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'URINESAMPLE' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.URINESAMPLE X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'VISION' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.VISION X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'XRAY' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.XRAY X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+				) T ON T.EMPLOYEE_ID = P.EMPLOYEE_ID
+		WHERE T.BATCH_ID = @PARM_BATCHID
+
+	IF @PARM_START IS NOT NULL AND @PARM_STOP IS NOT NULL
+	BEGIN
+		INSERT INTO #TBL_FINAL
+			SELECT 	TEST_TYPE, EMPLOYEE_ID, ORG2_ID, ORG9_ID, EVENT_ID, BATCH_ID, TEST_DATE, TEST_TIME
+			FROM #TBL_BATCH
+			WHERE TEST_DATE BETWEEN @PARM_START AND @PARM_STOP
+	END
+	ELSE
+	BEGIN
+		INSERT INTO #TBL_FINAL
+			SELECT 	TEST_TYPE, EMPLOYEE_ID, ORG2_ID, ORG9_ID, EVENT_ID, BATCH_ID, TEST_DATE, TEST_TIME
+			FROM #TBL_BATCH
+	END
+END
+ELSE
+BEGIN
+	INSERT INTO #TBL_FINAL
+		SELECT 	T.TEST_TYPE, P.EMPLOYEE_ID, P.ORG2_ID, P.ORG9_ID, T.EVENT_ID, T.BATCH_ID, T.TEST_DATE, T.TEST_TIME
+		FROM dbo.PERSONNEL P
+			INNER JOIN #TBL_ORG9 O9 ON O9.ORG9_ID = P.ORG9_ID
+			INNER JOIN
+				(
+					SELECT	'BLOODSAMPLE' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.BLOODSAMPLE X 
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'CLEARANCE' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.EXM_Clearance X
+						INNER JOIN dbo.BATCH B  ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'CVISIT' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.VISIT_DATE AS TEST_DATE, X.VISIT_TIME AS TEST_TIME
+					FROM dbo.CVISIT X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'ECG' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.ECG X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'HEARING' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.HEARING X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'ILOX' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.ILOX X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'IMMUNIZATION' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.IMMUNIZATION_DATE AS TEST_DATE, CONVERT(TIME, X.IMMUNIZATION_DATE) AS TEST_TIME
+					FROM dbo.IMMUNIZATION X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+
+					UNION ALL
+					SELECT	'RESPFIT' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.START_DATE AS TEST_DATE, X.START_TIME AS TEST_TIME
+					FROM dbo.RESPFIT X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'SPIROMETRY' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.SPIROMETRY X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'URINESAMPLE' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.URINESAMPLE X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'VISION' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.VISION X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					
+					UNION ALL
+					SELECT	'XRAY' AS TEST_TYPE, X.EMPLOYEE_ID, COALESCE(WO_No, 'B' + X.BATCH_ID) AS EVENT_ID, X.BATCH_ID, X.TEST_DATE, X.TEST_TIME
+					FROM dbo.XRAY X
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = X.BATCH_ID
+					) T ON T.EMPLOYEE_ID = P.EMPLOYEE_ID
+		WHERE T.TEST_DATE BETWEEN @PARM_START AND @PARM_STOP
+END
+
+  --	select * from #TBL_FINAL
+
+	SELECT	P.EMPLOYEE_ID
+			, P.LAST_NAME + ', ' + P.FIRST_NAME + COALESCE(' ' + P.NICKNAME, '') AS LNF_NAME
+			, CASE WHEN O2.USE_ID = 'EID' THEN SECOND_ID
+				WHEN O2.USE_ID = 'GID' THEN SOCIAL_ID	
+				WHEN O2.USE_ID = 'NONE' THEN ''
+				ELSE P.EMPLOYEE_ID END AS USE_ID_VALUE
+			, P.ORG2_ID 
+			, O2.ORG_NAME AS ORG2_NAME
+			, P.ORG9_ID
+			, O9.ORG_NAME AS ORG9_NAME
+			, PL.External_Panel_Code AS External_Panel
+			, EE.Panel_ID AS NAV_Panel
+			, ep.description AS Panel_Description
+			, RF.CATEGORY
+			, RF.EVENT_ID
+			, RF.BATCH_ID
+			, RF.TEST_DATE
+			, RF.TEST_DATE + RF.TEST_TIME AS TEST_DATETIME
+	FROM
+	(
+		--=============================================================================================================================
+		-- BLOODSAMPLE
+		--=============================================================================================================================
+		SELECT	DISTINCT COALESCE(RIGHT(LT.Text1, LEN(LT.Text1) - 2), 'Blood') + ' ' + COALESCE(LT.Text2, BT.TEST_NAME) AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM #TBL_FINAL T 
+			INNER JOIN dbo.BLOODSAMPLE BS 
+				INNER JOIN dbo.BLOODRESULT BR ON BR.EMPLOYEE_ID = BS.EMPLOYEE_ID
+											AND BR.TEST_DATE = BS.TEST_DATE
+						INNER JOIN dbo.BLOODTEST BT 
+							INNER JOIN dbo.EXM_LanguageTranslations LT ON LT.Table_Name = 'BLOODTEST_CATEGORY'
+																AND LT.Key1 = BT.TEST_ID
+								ON BT.TEST_ID = BR.TEST_ID
+					ON BS.EMPLOYEE_ID = T.EMPLOYEE_ID
+					AND BS.TEST_DATE = T.TEST_DATE
+					AND BS.TEST_TIME = T.TEST_TIME
+		WHERE T.TEST_TYPE = 'BLOODSAMPLE'
+
+		--=============================================================================================================================
+		-- CLEARANCE
+		--=============================================================================================================================
+		UNION ALL
+		SELECT DISTINCT 
+				CASE WHEN C.Review_Category_ID = 2 THEN 'Clearance Respirator' 
+					ELSE 'Clearance ' + SUBSTRING(CP.TITLE, 10, LEN(CP.TITLE) - 9) END AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM #TBL_FINAL T
+			INNER JOIN dbo.EXM_CLEARANCE C
+				INNER JOIN dbo.EXM_ClearanceProtocols CP ON CP.PROTOCOL_ID = C.PROTOCOL_ID
+					ON C.EMPLOYEE_ID = T.EMPLOYEE_ID
+					AND C.TEST_DATE = T.TEST_DATE
+					AND C.TEST_TIME = T.TEST_TIME
+		WHERE T.TEST_TYPE = 'CLEARANCE'
+
+		--=============================================================================================================================
+		-- CVISIT
+		--=============================================================================================================================
+		-- Anthropometry
+		UNION ALL
+		SELECT	DISTINCT 'Anthropometry' AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM #TBL_FINAL T
+			INNER JOIN dbo.CVISIT CV ON CV.EMPLOYEE_ID = T.EMPLOYEE_ID
+									AND CV.VISIT_DATE = T.TEST_DATE
+									AND CV.VISIT_TIME = T.TEST_TIME
+		WHERE TEST_TYPE = 'CVISIT'
+			AND (CV.HEIGHT IS NOT NULL OR CV.WEIGHT IS NOT NULL)
+
+		-- Vitals
+		UNION ALL
+		SELECT	DISTINCT 
+				'Vitals' AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM #TBL_FINAL T
+			INNER JOIN dbo.EXM_CVisit CV ON CV.EMPLOYEE_ID = T.EMPLOYEE_ID
+										AND CV.VISIT_DATE = T.TEST_DATE
+										AND CV.VISIT_TIME = T.TEST_TIME
+		WHERE TEST_TYPE = 'CVISIT'
+			AND CV.Pulse_Calculated IS NOT NULL
+
+		-- Blood Pressure
+		UNION ALL
+		SELECT	DISTINCT 'Blood Pressure' AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM #TBL_FINAL T
+			INNER JOIN dbo.EXM_CVisit CV ON CV.EMPLOYEE_ID = T.EMPLOYEE_ID
+										AND CV.VISIT_DATE = T.TEST_DATE
+										AND CV.VISIT_TIME = T.TEST_TIME
+		WHERE TEST_TYPE = 'CVISIT'
+			AND CV.Systolic_Calculated IS NOT NULL
+
+		--=============================================================================================================================
+		-- ECG
+		--=============================================================================================================================
+		UNION ALL
+		SELECT	DISTINCT 'ECG' AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM #TBL_FINAL T
+			INNER JOIN dbo.ECG X 
+				LEFT OUTER JOIN dbo.EXM_OptionsXref EX ON EX.EMPLOYEE_ID = X.EMPLOYEE_ID
+												AND EX.TEST_DATE = X.TEST_DATE
+												AND EX.TEST_TIME = X.TEST_TIME
+												AND EX.table_ref = 'ECG'
+												AND EX.option_type = 'QCS'
+						ON X.EMPLOYEE_ID = T.EMPLOYEE_ID
+						AND X.TEST_DATE = T.TEST_DATE
+						AND X.TEST_TIME = T.TEST_TIME
+		WHERE T.TEST_TYPE = 'ECG'
+			AND (EX.option_id NOT IN ('1107', '1254') OR EX.EMPLOYEE_ID IS NULL)
+			-- 1107 = Test not performed; 1254 = Test declined by participant
+
+		--=============================================================================================================================
+		-- ILOX
+		--=============================================================================================================================
+		UNION ALL
+		SELECT	DISTINCT 'Chest X-Ray ILO' + CASE WHEN EX.EMPLOYEE_ID IS NOT NULL THEN '       (TNP)' ELSE '' END AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM #TBL_FINAL T
+			INNER JOIN dbo.ILOX X
+				LEFT OUTER JOIN dbo.EXM_OptionsXref EX ON EX.EMPLOYEE_ID = X.EMPLOYEE_ID
+								AND EX.TEST_DATE = X.TEST_DATE
+								AND EX.TEST_TIME = X.TEST_TIME
+								AND EX.table_ref = 'ILOX'
+								AND ((EX.option_type IN ('ILO_FIND') AND EX.option_id IN ('993', '995'))
+									OR (EX.option_type IN ('QCS') AND EX.option_id IN ('1107', '1182', '1248', '1254')))
+						ON X.EMPLOYEE_ID = T.EMPLOYEE_ID
+							AND X.TEST_DATE = T.TEST_DATE
+							AND X.TEST_TIME = T.TEST_TIME
+		WHERE T.TEST_TYPE = 'ILOX'
+
+		--=============================================================================================================================
+		-- IMMUNIZATION
+		--=============================================================================================================================
+		UNION ALL
+		SELECT	DISTINCT EX.DESCRIPTION AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM #TBL_FINAL T
+			INNER JOIN dbo.IMMUNIZATION X
+				LEFT OUTER JOIN dbo.EXM_IMMUNIZATIONLOT EX ON EX.IMMUNIZATION_ID = X.IMMUNIZATION_ID
+				ON X.EMPLOYEE_ID = T.EMPLOYEE_ID
+				AND X.IMMUNIZATION_DATE = T.TEST_DATE
+		WHERE T.TEST_TYPE = 'IMMUNIZATION'
+
+		--=============================================================================================================================
+		-- HEARING
+		--=============================================================================================================================
+		UNION ALL
+		SELECT	DISTINCT 'Audio' AS CATEGORY
+				, EMPLOYEE_ID
+				, EVENT_ID
+				, BATCH_ID
+				, TEST_DATE
+				, TEST_TIME
+		FROM #TBL_FINAL
+		WHERE TEST_TYPE = 'HEARING'
+
+		--=============================================================================================================================
+		-- RESPFIT
+		--=============================================================================================================================
+		UNION ALL
+		SELECT	DISTINCT 
+				CASE WHEN X.TEST_TYPE = 'QNFT' THEN 'RespFit Quantitative' 
+					WHEN X.TEST_TYPE LIKE 'QLFT%' THEN 'RespFit Qualitative'  END AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM #TBL_FINAL T
+			INNER JOIN dbo.RESPFIT X
+				LEFT OUTER JOIN dbo.EXM_OptionsXref EX 
+					INNER JOIN dbo.EXM_Options EO ON EO.option_type = EX.option_type
+												AND EO.option_id = EX.option_id
+												AND EO.option_type IN ('QCS', 'QCS_FIT')
+												AND EO.use_owner = 1 -- Field used to determine which QCS codes to print for RESPFIT
+										ON EX.EMPLOYEE_ID = X.EMPLOYEE_ID
+											AND EX.TEST_DATE = X.START_DATE
+											AND EX.TEST_TIME = X.START_TIME
+											AND EX.table_ref = 'RESPFIT'
+							ON X.EMPLOYEE_ID = T.EMPLOYEE_ID
+								AND X.START_DATE = T.TEST_DATE
+								AND X.START_TIME = T.TEST_TIME
+		WHERE T.TEST_TYPE = 'RESPFIT'
+			AND (CHARINDEX('QNFT', X.TEST_TYPE) > 0 OR CHARINDEX('QLFT', X.TEST_TYPE) > 0)
+		
+		--=============================================================================================================================
+		-- SPIROMETRY
+		--=============================================================================================================================
+		UNION ALL
+		SELECT	DISTINCT 'Spirometry (PFT)' AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM #TBL_FINAL T
+			INNER JOIN dbo.SPIROMETRY X
+				LEFT OUTER JOIN dbo.EXM_OptionsXref EX 
+					INNER JOIN dbo.EXM_Options EO ON EO.option_type = EX.option_type
+												AND EO.option_id = EX.option_id
+												AND EO.option_type IN ('QCS', 'QCS_FIT')
+												AND EO.use_owner = 1 -- Field used to determine which QCS codes to print for RESPFIT
+								ON EX.EMPLOYEE_ID = X.EMPLOYEE_ID
+								AND EX.TEST_DATE = X.TEST_DATE
+								AND EX.TEST_TIME = X.TEST_TIME
+								AND EX.table_ref = 'SPIROMETRY'
+					ON X.EMPLOYEE_ID = T.EMPLOYEE_ID
+						AND X.TEST_DATE = T.TEST_DATE
+						AND X.TEST_TIME = T.TEST_TIME
+		WHERE T.TEST_TYPE = 'SPIROMETRY'
+
+		--=============================================================================================================================
+		-- URINESAMPLE
+		--=============================================================================================================================
+		UNION ALL
+		SELECT	DISTINCT COALESCE(RIGHT(LT.Text1, LEN(LT.Text1) - 2), 'Urinalysis') + ' ' + COALESCE(LT.Text2, UT.TEST_NAME) AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM  #TBL_FINAL T
+			INNER JOIN dbo.URINESAMPLE US
+				INNER JOIN dbo.URINERESULT UR 
+					INNER JOIN dbo.URINETEST UT 
+						INNER JOIN dbo.EXM_LanguageTranslations LT ON LT.Table_Name = 'URINETEST_CATEGORY'				
+																AND LT.Key1 = UT.TEST_ID
+							ON UT.TEST_ID = UR.TEST_ID
+						ON UR.EMPLOYEE_ID = US.EMPLOYEE_ID
+						AND UR.TEST_DATE = US.TEST_DATE
+						AND UR.TEST_TIME = US.TEST_TIME
+				ON US.EMPLOYEE_ID = T.EMPLOYEE_ID
+				AND US.TEST_DATE = T.TEST_DATE
+				AND US.TEST_TIME = T.TEST_TIME
+		WHERE T.TEST_TYPE = 'URINESAMPLE'
+
+		--=============================================================================================================================
+		-- VISION
+		--=============================================================================================================================
+		UNION ALL
+		SELECT	DISTINCT 'Vision' AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM #TBL_FINAL T
+			INNER JOIN dbo.VISION X
+				LEFT OUTER JOIN dbo.EXM_OptionsXref EX 
+					INNER JOIN dbo.EXM_Options EO ON EO.option_type = EX.option_type
+												AND EO.option_id = EX.option_id
+												AND EO.option_type IN ('QCS', 'QCS_VISION')
+												AND EO.use_owner = 1 -- Field used to determine which QCS codes to print for RESPFIT
+							ON EX.EMPLOYEE_ID = X.EMPLOYEE_ID
+							AND EX.TEST_DATE = X.TEST_DATE
+							AND EX.TEST_TIME = X.TEST_TIME
+							AND EX.table_ref = 'VISION'
+					ON X.EMPLOYEE_ID = T.EMPLOYEE_ID
+					AND X.TEST_DATE = T.TEST_DATE
+					AND X.TEST_TIME = T.TEST_TIME
+		WHERE T.TEST_TYPE = 'VISION'
+	
+		--=============================================================================================================================
+		-- XRAY
+		--=============================================================================================================================
+		UNION ALL
+		SELECT	DISTINCT 'Chest X-Ray' AS CATEGORY
+				, T.EMPLOYEE_ID
+				, T.EVENT_ID
+				, T.BATCH_ID
+				, T.TEST_DATE
+				, T.TEST_TIME
+		FROM #TBL_FINAL T
+			INNER JOIN dbo.XRAY X
+				LEFT OUTER JOIN dbo.EXM_OptionsXref EX ON EX.EMPLOYEE_ID = X.EMPLOYEE_ID
+												AND EX.TEST_DATE = X.TEST_DATE
+												AND EX.TEST_TIME = X.TEST_TIME
+												AND EX.table_ref = 'XRAY'
+												AND EX.option_type = 'QCS'
+					ON X.EMPLOYEE_ID = T.EMPLOYEE_ID
+					AND X.TEST_DATE = T.TEST_DATE
+					AND X.TEST_TIME = T.TEST_TIME
+		WHERE T.TEST_TYPE = 'XRAY'
+			AND (EX.option_id NOT IN ('1107', '1254') OR EX.EMPLOYEE_ID IS NULL)
+			-- 1107 = Test not performed; 1254 = Test declined by participant
+) RF
+	INNER JOIN dbo.PERSONNEL P ON P.EMPLOYEE_ID = RF.EMPLOYEE_ID
+	INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = P.ORG2_ID
+	LEFT OUTER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = P.ORG9_ID
+	LEFT OUTER JOIN dbo.EXM_EmployeeEvents EE 
+			INNER JOIN EXM_NAVISION.dbo.Examinetics$panel EP ON EP.panel_no = EE.Panel_ID COLLATE Latin1_General_100_CI_AS
+		ON EE.Employee_ID = RF.EMPLOYEE_ID
+			AND EE.Event_ID = RF.EVENT_ID
+	LEFT OUTER JOIN dbo.EXM_PanelIDs PL ON PL.Nav_Panel_No = EE.Panel_ID
+				--AND PL.Org2_ID = P.ORG2_ID
+ORDER BY LNF_NAME
+		, CATEGORY

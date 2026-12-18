@@ -1,0 +1,30 @@
+
+INSERT INTO dbo.EXM2_ReportParam
+			(ReportID, ReportParamName, ReportParamDisplay, ReportParamDefault, IsClient, IsFacility, ShowOnPage, ReportParamType, ReportParamOptions, IsBoundToInternal, IsRequired, Ignore)
+	VALUES
+	--		  (311, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0) -- All ready inserted for testing in PROD
+			(343, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (306, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (329, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (313, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (333, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (328, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (756, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (287, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (330, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (325, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (336, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (307, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (341, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (349, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (598, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (599, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (338, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (630, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (308, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (348, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (754, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (347, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (298, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+			, (337, 'PARM_ACTIVE_FACILITY', 'Active Facility:', 0, 0, 0, 0, 'Integer', 'Active Facilities|0|*^*All||1', 0, 1, 0)
+

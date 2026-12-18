@@ -1,0 +1,25 @@
+select	P.LAST_NAME	AS Last_Name
+		, P.FIRST_NAME AS First_Name
+		, Q.QUESTIONNAIRE_ID
+		, q.APPLY_DATE AS Quest_Date
+		, Q.APPLY_TIME AS Quest_Time
+		, B.Simple_Question_Text AS Question
+		, A.ANSWER AS Answer
+		, B1.*
+from dbo.QUESTIONNAIRE q
+	INNER JOIN dbo.BATCH B1 ON B1.BATCH_ID = Q.BATCH_ID
+	inner join dbo.PERSONNEL p on p.EMPLOYEE_ID = q.EMPLOYEE_ID
+	inner join dbo.QUESASK a on a.EMPLOYEE_ID = q.EMPLOYEE_ID
+						and a.APPLY_DATE = q.APPLY_DATE
+						and a.APPLY_TIME = q.APPLY_TIME
+	INNER JOIN dbo.QUESTION B ON B.QUESTION_ID = A.QUESTION_ID
+							AND B.QUESTION_ID NOT LIKE 'DEMO%'
+							AND B.Simple_Question_Text IS NOT NULL
+
+WHERE Q.ORG9_ID = '159215'
+	AND Q.QUESTIONNAIRE_ID not in ('AUDIO_002')
+	AND YEAR(Q.APPLY_DATE) = 2026
+ORDER BY P.LAST_NAME
+		, P.FIRST_NAME
+		, A.ORDER_L1
+		, A.ORDER_L2

@@ -1,0 +1,768 @@
+/*
+--=============================================================================================================
+-- Summary tab
+--=============================================================================================================
+SELECT	'BLOODSAMPLE' AS TEST_TYPE
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(*) AS CT
+FROM dbo.BLOODSAMPLE
+					
+UNION ALL
+SELECT	'CLEARANCE' AS TEST_TYPE
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(*) AS CT
+FROM dbo.EXM_Clearance
+					
+UNION ALL
+SELECT	'CVISIT' AS TEST_TYPE
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(*) AS CT
+FROM dbo.CVISIT
+					
+UNION ALL
+SELECT	'ECG' AS TEST_TYPE
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(*) AS CT
+FROM dbo.ECG
+					
+UNION ALL
+SELECT	'HEARING' AS TEST_TYPE
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(*) AS CT
+FROM dbo.HEARING
+					
+UNION ALL
+SELECT	'ILOX' AS TEST_TYPE
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(*) AS CT
+FROM dbo.ILOX
+					
+UNION ALL
+SELECT	'QUESTIONNAIRE' AS TEST_TYPE
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(*) AS CT
+FROM dbo.QUESTIONNAIRE
+					
+UNION ALL
+SELECT	'RESPFIT' AS TEST_TYPE
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(*) AS CT
+FROM dbo.RESPFIT
+					
+UNION ALL
+SELECT	'SPIROMETRY' AS TEST_TYPE
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(*) AS CT
+FROM dbo.SPIROMETRY
+					
+UNION ALL
+SELECT	'URINESAMPLE' AS TEST_TYPE
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(*) AS CT
+FROM dbo.URINESAMPLE
+					
+UNION ALL
+SELECT	'VISION' AS TEST_TYPE
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(*) AS CT
+FROM dbo.VISION
+					
+UNION ALL
+SELECT	'XRAY' AS TEST_TYPE
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(*) AS CT
+FROM dbo.XRAY
+*/
+/*
+--=============================================================================================================
+-- Tests By Year tab
+--=============================================================================================================
+IF OBJECT_ID('tempdb..#TBL_TEMP') IS NOT NULL
+    DROP TABLE #TBL_TEMP
+
+CREATE TABLE #TBL_TEMP
+(
+	TEST_CATEGORY	VARCHAR(25)
+	, YR			INT
+	, TEST_CT		INT
+)
+
+INSERT INTO #TBL_TEMP
+-- Get all test data
+-- Label "2010 And Prior" to 2009 so % Change calculation can be used for 2010, queried separately later
+	SELECT	'Blood' AS TEST_CATEGORY		
+			, CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.BLOODSAMPLE X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	GROUP BY CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END
+
+	UNION ALL
+	SELECT	'Clearance' AS TEST_CATEGORY		
+			, CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.EXM_Clearance X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	GROUP BY CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END
+
+	UNION ALL
+	SELECT	'Vitals' AS TEST_CATEGORY		
+			, CASE WHEN YEAR(X.VISIT_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.VISIT_DATE) END AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.CVISIT X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	GROUP BY CASE WHEN YEAR(X.VISIT_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.VISIT_DATE) END
+
+	UNION ALL
+	SELECT	'ECG' AS TEST_CATEGORY		
+			, CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.ECG X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	GROUP BY CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END
+
+	UNION ALL
+	SELECT	'Hearing' AS TEST_CATEGORY		
+			, CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.HEARING X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	GROUP BY CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END
+
+	UNION ALL
+	SELECT	'ILOX' AS TEST_CATEGORY		
+			, CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.ILOX X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	GROUP BY CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END
+
+	UNION ALL
+	SELECT	'PFT' AS TEST_CATEGORY
+			, CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.SPIROMETRY X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	GROUP BY CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END
+
+	UNION ALL
+	SELECT	'RespFit' AS TEST_CATEGORY
+			, CASE WHEN YEAR(X.START_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.START_DATE) END AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.RESPFIT X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	GROUP BY CASE WHEN YEAR(X.START_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.START_DATE) END
+
+	UNION ALL
+	SELECT	'Urine' AS TEST_CATEGORY
+			, CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.URINESAMPLE X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	GROUP BY CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END
+
+	UNION ALL
+	SELECT	'Vision' AS TEST_CATEGORY
+			, CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.VISION X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	GROUP BY CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END
+
+	UNION ALL
+	SELECT	'XRAY' AS TEST_CATEGORY
+			, CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.XRAY X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	GROUP BY CASE WHEN YEAR(X.TEST_DATE) <= YEAR(GETDATE()) - 6 THEN YEAR(GETDATE()) - 7 ELSE YEAR(X.TEST_DATE) END
+--============================================================================================================
+-- Get 2010 test data separately to be used to calculate the % change for 2011
+	UNION ALL
+	SELECT	'Blood' AS TEST_CATEGORY		
+			, 2010 AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.BLOODSAMPLE X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	WHERE YEAR(X.TEST_DATE) = YEAR(GETDATE()) - 6
+
+	UNION ALL
+	SELECT	'Clearance' AS TEST_CATEGORY		
+			, 2010 AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.EXM_Clearance X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	WHERE YEAR(X.TEST_DATE) = YEAR(GETDATE()) - 6
+
+	UNION ALL
+	SELECT	'Vitals' AS TEST_CATEGORY		
+			, 2010 AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.CVISIT X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	WHERE YEAR(X.VISIT_DATE) = YEAR(GETDATE()) - 6
+
+	UNION ALL
+	SELECT	'ECG' AS TEST_CATEGORY		
+			, 2010 AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.ECG X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	WHERE YEAR(X.TEST_DATE) = YEAR(GETDATE()) - 6
+
+	UNION ALL
+	SELECT	'Hearing' AS TEST_CATEGORY		
+			, 2010 AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.HEARING X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	WHERE YEAR(X.TEST_DATE) = YEAR(GETDATE()) - 6
+
+	UNION ALL
+	SELECT	'ILOX' AS TEST_CATEGORY		
+			, 2010 AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.ILOX X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	WHERE YEAR(X.TEST_DATE) = YEAR(GETDATE()) - 6
+
+	UNION ALL
+	SELECT	'PFT' AS TEST_CATEGORY
+			, 2010 AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.SPIROMETRY X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	WHERE YEAR(X.TEST_DATE) = YEAR(GETDATE()) - 6
+
+	UNION ALL
+	SELECT	'RespFit' AS TEST_CATEGORY
+			, 2010 AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.RESPFIT X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	WHERE YEAR(X.START_DATE) = YEAR(GETDATE()) - 6
+
+	UNION ALL
+	SELECT	'Urine' AS TEST_CATEGORY
+			, 2010 AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.URINESAMPLE X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	WHERE YEAR(X.TEST_DATE) = YEAR(GETDATE()) - 6
+
+	UNION ALL
+	SELECT	'Vision' AS TEST_CATEGORY
+			, 2010 AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.VISION X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	WHERE YEAR(X.TEST_DATE) = YEAR(GETDATE()) - 6
+
+	UNION ALL
+	SELECT	'XRAY' AS TEST_CATEGORY
+			, 2010 AS YR
+			, COUNT(X.EMPLOYEE_ID)			AS TEST_CT
+	FROM dbo.XRAY X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	WHERE YEAR(X.TEST_DATE) = YEAR(GETDATE()) - 6
+--======================================================================================================
+-- Get Distinct Employee count
+	UNION ALL
+	SELECT	'Blood' AS TEST_CATEGORY
+			, 2000 AS YR
+			, COUNT(DISTINCT X.EMPLOYEE_ID) AS EMP_CT
+	FROM dbo.BLOODSAMPLE X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	UNION ALL
+	SELECT	'Clearance' AS TEST_CATEGORY
+			, 2000 AS YR
+			, COUNT(DISTINCT X.EMPLOYEE_ID) AS EMP_CT
+	FROM dbo.EXM_Clearance X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	UNION ALL
+	SELECT	'Vitals' AS TEST_CATEGORY
+			, 2000 AS YR
+			, COUNT(DISTINCT X.EMPLOYEE_ID) AS EMP_CT
+	FROM dbo.CVISIT X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	UNION ALL
+	SELECT	'ECG' AS TEST_CATEGORY
+			, 2000 AS YR
+			, COUNT(DISTINCT X.EMPLOYEE_ID) AS EMP_CT
+	FROM dbo.ECG X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	UNION ALL
+	SELECT	'Hearing' AS TEST_CATEGORY
+			, 2000 AS YR
+			, COUNT(DISTINCT X.EMPLOYEE_ID) AS EMP_CT
+	FROM dbo.HEARING X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	UNION ALL
+	SELECT	'ILOX' AS TEST_CATEGORY
+			, 2000 AS YR
+			, COUNT(DISTINCT X.EMPLOYEE_ID) AS EMP_CT
+	FROM dbo.ILOX X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	UNION ALL
+	SELECT	'PFT' AS TEST_CATEGORY
+			, 2000 AS YR
+			, COUNT(DISTINCT X.EMPLOYEE_ID) AS EMP_CT
+	FROM dbo.SPIROMETRY X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	UNION ALL
+	SELECT	'RespFit' AS TEST_CATEGORY
+			, 2000 AS YR
+			, COUNT(DISTINCT X.EMPLOYEE_ID) AS EMP_CT
+	FROM dbo.RESPFIT X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	UNION ALL
+	SELECT	'Vision' AS TEST_CATEGORY
+			, 2000 AS YR
+			, COUNT(DISTINCT X.EMPLOYEE_ID) AS EMP_CT
+	FROM dbo.VISION X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	UNION ALL
+	SELECT	'Urine' AS TEST_CATEGORY
+			, 2000 AS YR
+			, COUNT(DISTINCT X.EMPLOYEE_ID) AS EMP_CT
+	FROM dbo.URINESAMPLE X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+	UNION ALL
+	SELECT	'XRAY' AS TEST_CATEGORY
+			, 2000 AS YR
+			, COUNT(DISTINCT X.EMPLOYEE_ID) AS EMP_CT
+	FROM dbo.XRAY X
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = X.ORG2_ID
+									AND O.INACTIVE = 0
+
+SELECT	TEST_CATEGORY	
+		, YR			
+		, TEST_CT
+		, CASE WHEN YR BETWEEN 2011 AND YEAR(GETDATE()) - 1 THEN CONVERT(DEC(10,3), ROUND(((TEST_CT * 1.0)/ LAG(TEST_CT) OVER (PARTITION BY TEST_CATEGORY ORDER BY YR)) - 1, 3)) END AS PCT
+FROM #TBL_TEMP
+ORDER BY TEST_CATEGORY
+		, YR					
+*/
+/*
+--=============================================================================================================
+-- STS_WRE Count tab
+--=============================================================================================================
+SELECT YR
+		, COUNT(DISTINCT EMPLOYEE_ID) AS EMP_CT
+		, COUNT(EMPLOYEE_ID) AS TEST_CT
+		, SUM(STS_CT) AS STS_CT
+		, SUM(REC_CT) AS REC_CT
+		, SUM(WRE_CT) AS WRE_CT
+FROM
+(
+	SELECT	H.ORG9_ID AS Customer_No
+			, O.ORG_NAME	AS Customer_Name
+			, O.INACTIVE
+			, YEAR(H.TEST_DATE) AS YR
+			, H.EMPLOYEE_ID
+			, ROW_NUMBER() OVER (PARTITION BY YEAR(H.TEST_DATE), H.EMPLOYEE_ID ORDER BY H.TEST_DATE DESC) AS ROW_NO
+			, CASE WHEN COALESCE(EH.Left_STS, 0) + COALESCE(EH.Right_STS, 0) > 0 THEN 1 ELSE 0 END STS_CT
+			, CASE WHEN COALESCE(EH.Left_PR, 0) + COALESCE(EH.Right_PR, 0) > 0 THEN 1 ELSE 0 END REC_CT
+			, CASE WHEN X.Employee_ID IS NOT NULL THEN 1 ELSE 0 END AS WRE_CT
+	FROM dbo.HEARING H
+		INNER JOIN dbo.EXM_Hearing EH ON EH.EMPLOYEE_ID = H.EMPLOYEE_ID
+									AND EH.TEST_DATE = H.TEST_DATE
+									AND EH.TEST_TIME = H.TEST_TIME
+		LEFT OUTER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = H.ORG9_ID
+		LEFT OUTER JOIN
+			(
+				SELECT	DISTINCT MRI.Employee_ID
+						, MRI.Test_Date
+						, MRI.Test_Time
+				FROM dbo.EXM_MedicalReviewIssues MRI 
+					INNER JOIN dbo.EXM_MedicalReviewFindings MRF ON MRF.REVIEW_ISSUE_ID = MRI.ISSUE_ID
+				WHERE MRI.Review_Category_ID = 15
+					AND MRI.Type_ID IN (32, 34, 39, 47, 48, 49, 53) 
+					AND MRF.REVIEW_ACTION = 2 
+					AND MRF.REVIEW_STATUS = 2
+			) X ON X.Employee_ID = H.Employee_ID
+				AND X.Test_Date = H.TEST_DATE
+				AND X.Test_Time = H.TEST_TIME
+	WHERE COALESCE(EH.Left_STS, 0) + COALESCE(EH.Right_STS, 0) > 0
+		AND YEAR(H.TEST_DATE) = 2016
+		--AND O.INACTIVE = 1
+) T
+WHERE ROW_NO = 1
+GROUP BY YR
+ORDER BY YR
+
+*/
+--=============================================================================================================
+-- STS_WRE Count For Marketing
+--=============================================================================================================
+/*
+ID	Review_Type_Name
+32 - Not Recordable/Reportable based on Examinetics determination
+34 - Not recordable/reportable based on outside determination
+39 - Workplace Noise Exposure Insufficient to Cause Shift
+47 - Not Recordable/Reportable due to audiogram configuration
+48 - Work relatedness cannot be ruled out
+49 - Recordable/reportable pending additional information
+53 - Work relatedness was not ruled out (outside source) 
+*/
+/*
+SELECT	T.YR
+		, COUNT(DISTINCT T.ORG2_ID)		AS ORG2_ID
+		, SUM(T.STS_CT)	AS STS_CT
+		, SUM(T.REC_CT)	AS REC_CT
+		, SUM(T.WRE_CT)	AS WRE_CT
+FROM
+(
+	SELECT	YEAR(EH.TEST_DATE) AS YR
+			, CASE WHEN X.Employee_ID IS NOT NULL THEN H.ORG2_ID END AS ORG2_ID
+			, CASE WHEN COALESCE(EH.Left_STS, 0) + COALESCE(EH.Right_STS, 0) > 0 AND COALESCE(EH.Left_PR, 0) + COALESCE(EH.Right_PR, 0) = 0 THEN 1 ELSE 0 END STS_CT
+			, CASE WHEN COALESCE(EH.Left_PR, 0) + COALESCE(EH.Right_PR, 0) > 0 THEN 1 ELSE 0 END REC_CT
+			, CASE WHEN X.Employee_ID IS NOT NULL THEN 1 ELSE 0 END AS WRE_CT
+	FROM dbo.HEARING H
+		INNER JOIN dbo.EXM_Hearing EH ON EH.EMPLOYEE_ID = H.EMPLOYEE_ID
+									AND EH.TEST_DATE = H.TEST_DATE
+									AND EH.TEST_TIME = H.TEST_TIME
+									AND COALESCE(EH.Left_STS, 0) + COALESCE(EH.Right_STS, 0) > 0
+		LEFT OUTER JOIN
+			(
+				SELECT	DISTINCT MRI.Employee_ID
+						, MRI.Test_Date
+						, MRI.Test_Time
+				FROM dbo.EXM_MedicalReviewIssues MRI 
+					INNER JOIN dbo.EXM_MedicalReviewFindings MRF ON MRF.REVIEW_ISSUE_ID = MRI.ISSUE_ID
+				WHERE MRI.Review_Category_ID = 15
+					AND MRI.Type_ID IN (32, 34, 39, 47, 48, 49, 53) 
+					AND MRF.REVIEW_ACTION = 2 
+					AND MRF.REVIEW_STATUS = 2
+			) X ON X.Employee_ID = H.EMPLOYEE_ID
+				AND X.Test_Date = H.TEST_DATE
+				AND X.Test_Time = H.TEST_TIME
+	WHERE YEAR(H.TEST_DATE) IN (2015, 2016, 2017)
+) T
+GROUP BY T.YR
+ORDER BY YR
+		--, O2.ORG_NAME
+*/
+
+SELECT	Client_NAISC_Code
+		, Client_NAISC_Description
+		, COUNT(DISTINCT Client_No) AS Client_CT
+		, COUNT(Customer_No) AS FAcility_CT
+FROM
+(
+	SELECT	DISTINCT X.ORG2_ID	AS Client_No
+			, COMP.Name			AS Client_Name
+			, COALESCE(NULLIF(COMP.NAISC_code, ''), C.NAISC_code)	AS Client_NAISC_Code
+			, COALESCE(NULLIF(COMPN.Description, ''), CN.Description) AS Client_NAISC_Description
+			, ORG9_ID			AS Customer_No
+			, C.Name			AS Customer_Name
+			, COALESCE(NULLIF(C.NAISC_code, ''), COMP.NAISC_code)	AS Customer_NAISC_Code
+			, COALESCE(NULLIF(CN.Description, ''), COMPN.Description) AS Customer_NAISC_Description
+	FROM
+	(
+		SELECT	CASE WHEN X.Employee_ID IS NOT NULL THEN H.ORG2_ID END AS ORG2_ID
+				, CASE WHEN X.Employee_ID IS NOT NULL THEN H.ORG9_ID END AS ORG9_ID
+		FROM dbo.HEARING H
+			INNER JOIN dbo.EXM_Hearing EH ON EH.EMPLOYEE_ID = H.EMPLOYEE_ID
+										AND EH.TEST_DATE = H.TEST_DATE
+										AND EH.TEST_TIME = H.TEST_TIME
+										AND COALESCE(EH.Left_STS, 0) + COALESCE(EH.Right_STS, 0) > 0
+			LEFT OUTER JOIN
+				(
+					SELECT	DISTINCT MRI.Employee_ID
+							, MRI.Test_Date
+							, MRI.Test_Time
+					FROM dbo.EXM_MedicalReviewIssues MRI 
+						INNER JOIN dbo.EXM_MedicalReviewFindings MRF ON MRF.REVIEW_ISSUE_ID = MRI.ISSUE_ID
+					WHERE MRI.Review_Category_ID = 15
+						AND MRI.Type_ID IN (32, 34, 39, 47, 48, 49, 53) 
+						AND MRF.REVIEW_ACTION = 2 
+						AND MRF.REVIEW_STATUS = 2
+				) X ON X.Employee_ID = H.EMPLOYEE_ID
+					AND X.Test_Date = H.TEST_DATE
+					AND X.Test_Time = H.TEST_TIME
+		WHERE YEAR(H.TEST_DATE) = 2016
+			AND X.Employee_ID IS NOT NULL
+	) X
+		INNER JOIN EXM_NAVISION.dbo.Examinetics$Contact C ON C.No_ = X.ORG9_ID COLLATE SQL_Latin1_General_CP1_CI_AS
+		INNER JOIN EXM_NAVISION.dbo.Examinetics$Contact COMP ON COMP.No_ = X.ORG2_ID COLLATE SQL_Latin1_General_CP1_CI_AS
+		LEFT OUTER JOIN EXM_NAVISION.dbo.Examinetics$NAICS_Codes COMPN ON COMPN.Code = COMP.NAISC_Code
+		LEFT OUTER JOIN EXM_NAVISION.dbo.Examinetics$NAICS_Codes CN ON CN.Code = C.NAISC_Code
+	WHERE X.ORG2_ID NOT IN ('100001')
+) T
+GROUP BY Client_NAISC_Code
+		, Client_NAISC_Description
+order by Client_NAISC_Description
+
+
+/*
+--====================================================================================================================
+-- Quad Graphics Audio Summary
+--====================================================================================================================
+DECLARE @PARM_CLIENTID		VARCHAR(12)
+DECLARE @PARM_FACILITYID	VARCHAR(12)
+DECLARE @PARM_START			DATETIME
+DECLARE @PARM_STOP			DATETIME
+
+SET @PARM_CLIENTID = '110630' -- Quad Graphics
+SET @PARM_START = '1/1/2014'
+SET @PARM_STOP = '12/31/2016'
+
+IF OBJECT_ID('tempdb..#TBL_TEMP') IS NOT NULL
+	DROP TABLE #TBL_TEMP
+
+CREATE TABLE #TBL_TEMP
+(
+	Customer_No			VARCHAR(20)
+	, Customer_Name		VARCHAR(50)
+	, YR				INT
+	, WO_No				VARCHAR(20)
+	, Base_Charge		DEC(10,2)
+)
+
+INSERT INTO #TBL_TEMP
+	SELECT	WOH.[Customer No_]		AS Customer_No
+			, C.Name				AS Customer_Name
+			, YEAR(S.SERVICE_DATE)	AS YR
+			, WOH.No_				AS WO_No
+			, SUM(W.Base_Charge)	AS Base_Charge
+	FROM EXAM_PROD.dbo.[Examinetics$Work Order Header] WOH
+		INNER JOIN EXAM_PROD.dbo.[Examinetics$Contact] C ON C.No_ = WOH.[Customer No_]
+		INNER JOIN EXAM_PROD.dbo.uv_WO_Status S ON S.WO_No = WOH.No_
+		LEFT OUTER JOIN
+			(
+				SELECT	[Work Order No_] AS WO_No
+						, SUM([Amount]) AS Base_Charge
+				FROM EXAM_PROD.dbo.[Examinetics$Work Order Line]
+				WHERE [Billing Option] = 'BILLABLE'
+				GROUP BY [Work Order No_]
+			) W ON W.WO_No = WOH.No_
+	WHERE C.[Company No_] = @PARM_CLIENTID
+		AND S.Service_Date BETWEEN @PARM_START AND @PARM_STOP
+		AND S.WO_Status NOT IN ('OPEN', 'LOST', 'CANCELLED')
+		AND service_type = 'DATASVCS'
+		--and WOH.[Customer No_] = '224544'
+	GROUP BY WOH.[Customer No_]
+			, C.Name
+			, YEAR(S.SERVICE_DATE)
+			, WOH.No_
+
+--SELECT * FROM #TBL_TEMP
+
+SELECT	Customer_No
+		, Customer_Name
+		, YR
+		, Historical
+		, COUNT(WO_No) AS WO_CT
+		, SUM(Base_Charge) AS Charge
+		, SUM(TEST_CT) AS TEST_CT
+FROM
+(
+	SELECT	T.Customer_No
+			, T.Customer_Name
+			, T.YR
+			, CASE WHEN B.Historical = 1 THEN 'Yes' ELSE 'No' END AS Historical
+			, T.WO_No
+			, COALESCE(T.Base_Charge, 0) AS Base_Charge
+			, COUNT(H.EMPLOYEE_ID) AS TEST_CT
+	FROM #TBL_TEMP T
+		INNER JOIN 
+			(
+				SELECT	WO_No
+						, BATCH_ID
+						, Historical
+				FROM dbo.BATCH 
+			) B ON B.WO_No = T.WO_No
+		INNER JOIN dbo.HEARING H ON H.BATCH_ID = B.BATCH_ID
+	GROUP BY T.Customer_No
+			, T.Customer_Name
+			, T.YR
+			, CASE WHEN B.Historical = 1 THEN 'Yes' ELSE 'No' END
+			, T.WO_No
+			, T.Base_Charge
+) X
+GROUP BY Customer_No
+		, Customer_Name
+		, YR
+		, Historical
+--GROUP BY YR
+--		, Historical
+ORDER BY YR
+		, Historical
+*/
+/*
+
+SELECT	ORG9_ID
+		, ORG_NAME
+		, YR
+		, SUM(IT) AS IT
+		, SUM(VT) AS VT
+		, SUM(RT) AS RT
+FROM
+(
+	SELECT	H.ORG9_ID
+			, O.ORG_NAME
+			, YEAR(H.TEST_DATE) AS YR
+			, CASE WHEN H.TEST_TYPE = 'A' THEN 1 ELSE 0 END AS IT
+			, CASE WHEN H.TEST_TYPE = 'V' THEN 1 ELSE 0 END AS VT
+			, CASE WHEN H.TEST_TYPE = 'R' THEN 1 ELSE 0 END AS RT
+	FROM dbo.HEARING H
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = H.ORG9_ID
+	WHERE H.ORG2_ID = @PARM_CLIENTID
+		AND H.TEST_DATE BETWEEN @PARM_START AND @PARM_STOP
+) X
+GROUP BY ORG9_ID
+		, ORG_NAME
+		, YR
+
+ORDER BY ORG_NAME, YR
+
+
+SELECT	YR
+		, SUM(IT) AS IT
+		, SUM(VT) AS VT
+		, SUM(RT) AS RT
+FROM
+(
+	SELECT	H.ORG9_ID
+			, O.ORG_NAME
+			, YEAR(H.TEST_DATE) AS YR
+			, CASE WHEN H.TEST_TYPE = 'A' THEN 1 ELSE 0 END AS IT
+			, CASE WHEN H.TEST_TYPE = 'V' THEN 1 ELSE 0 END AS VT
+			, CASE WHEN H.TEST_TYPE = 'R' THEN 1 ELSE 0 END AS RT
+	FROM dbo.HEARING H
+		INNER JOIN dbo.EXM_ORGINFO O ON O.ORG_ID = H.ORG9_ID
+	WHERE H.ORG2_ID = @PARM_CLIENTID
+		AND H.TEST_DATE BETWEEN @PARM_START AND @PARM_STOP
+) X
+GROUP BY YR
+ORDER BY YR
+*/
+
+--=============================================================================================================
+-- STS_WRE Count For Cindy base off requirements from WHD #97539
+-- Never really used this.  Went back to the above query "STS_WRE Count For Marketing" changed to by clients
+--=============================================================================================================
+/*
+ID	Review_Type_Name
+32 - Not Recordable/Reportable based on Examinetics determination
+34 - Not recordable/reportable based on outside determination
+39 - Workplace Noise Exposure Insufficient to Cause Shift
+47 - Not Recordable/Reportable due to audiogram configuration
+48 - Work relatedness cannot be ruled out
+49 - Recordable/reportable pending additional information
+53 - Work relatedness was not ruled out (outside source) 
+*/
+/*
+SELECT *
+FROM
+(
+	SELECT	T.YR
+			--, COUNT(DISTINCT T.ORG2_ID)		AS ORG2_ID
+			, T.ORG2_ID
+			, O2.ORG_NAME	AS ORG2_NAME
+			, SUM(T.STS_CT)	AS STS_CT
+			, SUM(T.REC_CT)	AS REC_CT
+			, SUM(T.Work_Related_CT)	AS Work_Related_CT
+			, SUM(T.Work_Not_Related_CT) AS Work_Not_Related_CT
+			, SUM(T.No_WRE_CT) AS No_WRE_CT
+	FROM
+	(
+	
+		SELECT	B.YR
+				, B.ORG2_ID
+				, B.EMPLOYEE_ID
+				, B.TEST_DATE
+				, B.TEST_TIME
+				, B.STS_CT
+				, B.REC_CT
+				, CASE WHEN B.REC_CT > 0 AND MRI_TYPE_ID NOT IN (32, 34, 39, 47) THEN 1 ELSE 0 END AS Work_Related_CT
+				, CASE WHEN B.REC_CT > 0 AND MRI_TYPE_ID IN (32, 34, 39, 47) THEN 1 ELSE 0 END AS Work_Not_Related_CT
+				, CASE WHEN B.REC_CT > 0 AND MRI_TYPE_ID IS NULL THEN 1 ELSE 0 END AS No_WRE_CT
+		FROM
+		(
+			SELECT	YR
+					, ORG2_ID
+					, EMPLOYEE_ID
+					, TEST_DATE
+					, TEST_TIME
+					, CASE WHEN COALESCE(Left_STS, 0) + COALESCE(Right_STS, 0) > 0 AND COALESCE(Left_PR, 0) + COALESCE(Right_PR, 0) = 0 THEN 1 ELSE 0 END STS_CT
+					, CASE WHEN COALESCE(Left_PR, 0) + COALESCE(Right_PR, 0) > 0 THEN 1 ELSE 0 END REC_CT
+			FROM
+			(
+				SELECT	YEAR(H.TEST_DATE) AS YR
+						, ROW_NUMBER() OVER (PARTITION BY H.EMPLOYEE_ID, YEAR(H.TEST_DATE) ORDER BY H.TEST_DATE + H.TEST_TIME DESC) AS ROW_NO
+						, H.ORG2_ID
+						, H.EMPLOYEE_ID
+						, H.TEST_DATE
+						, H.TEST_TIME
+						, EH.Left_STS
+						, EH.Right_STS
+						, EH.Left_PR
+						, EH.Right_PR
+				FROM dbo.HEARING H
+					INNER JOIN dbo.EXM_Hearing EH ON EH.EMPLOYEE_ID = H.EMPLOYEE_ID
+												AND EH.TEST_DATE = H.TEST_DATE
+												AND EH.TEST_TIME = H.TEST_TIME
+												--AND COALESCE(EH.Left_STS, 0) + COALESCE(EH.Right_STS, 0) > 0
+				WHERE YEAR(H.TEST_DATE) IN (2017)
+			) A
+			WHERE ROW_NO = 1
+		) B
+			LEFT OUTER JOIN
+				(
+					SELECT	DISTINCT MRI.Employee_ID
+							, MRI.Test_Date
+							, MRI.Test_Time
+							, MRI.Type_ID AS MRI_TYPE_ID
+					FROM dbo.EXM_MedicalReviewIssues MRI 
+						INNER JOIN dbo.EXM_MedicalReviewFindings MRF ON MRF.REVIEW_ISSUE_ID = MRI.ISSUE_ID
+					WHERE MRI.Review_Category_ID = 15
+						AND MRI.Type_ID IN (32, 34, 39, 47, 48, 49, 53) 
+						AND MRF.REVIEW_ACTION = 2 
+						AND MRF.REVIEW_STATUS = 2
+				) X ON X.Employee_ID = B.EMPLOYEE_ID
+					AND X.Test_Date = B.TEST_DATE
+					AND X.Test_Time = B.TEST_TIME
+	) T
+		INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = T.ORG2_ID
+	GROUP BY T.YR
+			, T.ORG2_ID
+			, O2.ORG_NAME
+) X
+WHERE X.No_WRE_CT > 0
+ORDER BY YR
+		, ORG2_NAME
+*/

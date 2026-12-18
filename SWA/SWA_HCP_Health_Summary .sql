@@ -1,0 +1,288 @@
+
+DECLARE @PARM_CLIENTID			VARCHAR(12)
+DECLARE @PARM_FACILITYID		VARCHAR(12)
+DECLARE @PARM_ONE_FACILITY		VARCHAR(12)
+DECLARE @PARM_START				DATETIME
+DECLARE @PARM_STOP				DATETIME
+DECLARE @PARM_EMPLOYEE_STATUS	VARCHAR(20)
+
+SET @PARM_CLIENTID			= '111225'
+set @PARM_FACILITYID		= '223936'
+--set @PARM_FACILITYID		= '224698'
+SET @PARM_ONE_FACILITY		= '99999'
+SET @PARM_START				= '1/1/2018'
+SET @PARM_STOP				= '12/31/2018'
+SET @PARM_EMPLOYEE_STATUS	= 'ACTIVE'
+
+--======================================================================================================================
+-- XM_DataPipe
+--======================================================================================================================
+IF OBJECT_ID('tempdb..#TBL_EXM_NAVISION') IS NOT NULL
+    DROP TABLE #TBL_EXM_NAVISION
+
+CREATE TABLE #TBL_EXM_NAVISION
+(
+	WO_No					VARCHAR(20)
+	, Customer_No			VARCHAR(20)
+	, Service_End_Date		DATETIME
+	, UNIT_Days				DEC(10,2)
+	, Base_Charge			DEC(10,2)
+)
+
+IF OBJECT_ID('tempdb..#TBL_TEMP') IS NOT NULL
+    DROP TABLE #TBL_TEMP
+
+CREATE TABLE #TBL_TEMP
+(
+	ORG2_ID					VARCHAR(12)
+	, ORG2_NAME				VARCHAR(50)
+	, ORG9_ID				VARCHAR(12)
+	, ORG9_NAME				VARCHAR(50)
+	, DEPT_ID				VARCHAR(120)
+	, WO_No					VARCHAR(20)
+	, EE					INT
+	, EE_LESS_1_YR			INT
+	, TESTED_EE				INT
+	, UNIT_TESTS			INT
+	, CLIENT_TESTS			INT
+	, TOTAL_TESTS			INT
+	, NOT_TESTED			INT
+	, NEAR_SHIFT			INT
+	, STS					INT
+	, REC					INT
+	, RETEST				INT
+	, MISSING_BL_GTR_1_YR	INT
+)
+
+INSERT INTO #TBL_EXM_NAVISION
+	SELECT	WO_No
+			, Customer_No
+			, Service_End_Date
+			, SUM(UNIT_Days)	AS UNIT_Days
+			, SUM(Base_Charge)	AS Base_Charge
+	FROM
+	(
+		SELECT	WOH.No_				AS WO_No
+				, WOH.[Customer No_] AS Customer_No
+				, S.Service_End_Date	AS Service_End_Date
+				, COALESCE(MIS_Reports.dbo.uf_NAV_RSE_TotalUnitOHSDays(WOH.No_, 'UNIT'), 0)	AS UNIT_Days
+				, MIS_Reports.dbo.uf_NAV_WO_RPRRevenue(WOH.No_, 1, 0) AS Base_Charge
+		FROM EXM_NAVISION.dbo.[Examinetics$Work Order Header] WOH
+			INNER JOIN EXM_NAVISION.dbo.[Examinetics$Contact] C ON C.No_ = WOH.[Customer No_]
+			INNER JOIN EXM_NAVISION.dbo.uv_WO_Status S ON S.WO_No = WOH.No_
+			LEFT OUTER JOIN
+				(
+					SELECT	[Work Order No_] AS WO_No
+							, SUM(CASE WHEN [Type] = 'CHARGE' THEN [Amount] ELSE 0 END) AS Base_Charge
+					FROM EXM_NAVISION.dbo.[Examinetics$Work Order Line]
+					GROUP BY [Work Order No_]
+				) W ON W.WO_No = WOH.No_
+		WHERE C.[Company No_] = @PARM_CLIENTID
+			AND WOH.[Customer No_] IN (@PARM_FACILITYID) 
+			AND S.Service_Date BETWEEN @PARM_START AND DATEADD(YEAR, DATEDIFF(YEAR, 0, @PARM_START) + 1, -1)  --@PARM_STOP
+			AND S.WO_Status NOT IN ('CANCELLED', 'LOST')
+			--AND WOH.service_type IN ('AUDIO', 'MMP', 'DATASVCS')
+	) E
+	GROUP BY WO_No
+			, Customer_No
+			, Service_End_Date
+
+		--	SELECT * FROM #TBL_EXM_NAVISION WHERE WO_No = '422673'
+
+INSERT INTO #TBL_TEMP
+	SELECT	A.ORG2_ID
+			, A.ORG2_NAME
+			, A.ORG9_ID
+			, A.ORG9_NAME
+			-- ALL Freight Agent AND Cargo Customer Service Supervisor need to by under department Cargo & Charters
+			, CASE WHEN A.DEPT_ID = '39083' AND A.POS_ID IN ('104923', '2531314') THEN '224192' ELSE A.DEPT_ID END AS DEPT_ID 
+			, A.WO_No					AS WO_No
+			, COUNT(DISTINCT A.EE)		AS EE
+			, SUM(A.EE_LESS_1_YR)		AS EE_LESS_1_YR
+			, COUNT(DISTINCT A.TESTED_EE) AS TESTED_EE
+			, SUM(A.UNIT_TESTS)			AS UNIT_TESTS
+			, SUM(A.CLIENT_TESTS)		AS CLIENT_TESTS
+			, SUM(A.UNIT_TESTS)	+ SUM(A.CLIENT_TESTS) AS TOTAL_TESTS
+			, SUM(A.NOT_TESTED)			AS NOT_TESTED
+			, SUM(A.NEAR_SHIFT)			AS NEAR_SHIFT
+			, SUM(A.STS)				AS STS
+			, SUM(A.REC)				AS REC
+			, SUM(A.RETEST)				AS RETEST
+			, SUM(A.MISSING_BL_GTR_1_YR)	AS MISSING_BL_GTR_1_YR
+	FROM
+	(
+		SELECT	P.EMPLOYEE_ID
+				, P.ORG2_ID		AS ORG2_ID
+				, O2.ORG_NAME	AS ORG2_NAME
+				, N.ORG9_ID	AS ORG9_ID
+				, O9.ORG_NAME	AS ORG9_NAME
+				, COALESCE(O9.INACTIVE, 0) AS ORG9_INACTIVE
+				, (SELECT TASK_ID FROM dbo.uf_EXM_ParticipantDepartment(P.EMPLOYEE_ID, GETDATE())) AS DEPT_ID
+				, (SELECT POSITION_ID FROM dbo.uf_EXM_ParticipantPosition(P.EMPLOYEE_ID, GETDATE())) AS POS_ID
+				, T.WO_No
+				, P.EMPLOYEE_ID AS EE
+				, CASE WHEN (DATEDIFF(MONTH, P.FIRST_START_DATE, GETDATE()) * 1.0) / 12 < 1 THEN 1 ELSE 0 END AS EE_LESS_1_YR
+				, T.EMPLOYEE_ID AS TESTED_EE
+				, COALESCE(T.UNIT_TESTS, 0) AS	UNIT_TESTS
+				, COALESCE(T.CLIENT_TESTS, 0) AS CLIENT_TESTS
+				, CASE WHEN COALESCE(T.UNIT_TESTS, 0) + COALESCE(T.CLIENT_TESTS, 0) = 0 THEN 1 ELSE 0 END AS NOT_TESTED
+				, CASE WHEN COALESCE(T.STS, 0) + COALESCE(T.REC, 0) = 0 THEN COALESCE(T.NEAR_SHIFT, 0) ELSE 0 END AS NEAR_SHIFT
+				, CASE WHEN COALESCE(T.STS, 0) = 1 AND COALESCE(T.REC, 0) = 0 THEN COALESCE(T.STS, 0) ELSE 0 END AS STS
+				, COALESCE(T.REC, 0)	AS REC
+				, CASE WHEN COALESCE(T.TEST_TYPE, 'Z') = 'R' THEN 1 ELSE 0 END AS RETEST
+				, CASE WHEN (DATEDIFF(MONTH, P.FIRST_START_DATE, GETDATE()) * 1.0) / 12 >=1 AND COALESCE(B.BASELINE, 0) = 0 THEN 1 ELSE 0 END AS MISSING_BL_GTR_1_YR
+		FROM dbo.PERSONNEL P
+			INNER JOIN dbo.EXM_ORGINFO O2 ON O2.ORG_ID = P.ORG2_ID
+			INNER JOIN 
+				(
+					SELECT DISTINCT WOC.[Customer No_] COLLATE Latin1_General_100_CI_AS AS ORG9_ID 
+					FROM #TBL_EXM_NAVISION A
+						INNER JOIN EXM_NAVISION.dbo.[Examinetics$Work Order Customers] WOC ON WOC.[Work Order No_] = A.WO_No COLLATE Latin1_General_100_CI_AS
+				) N ON N.ORG9_ID = P.ORG9_ID
+			INNER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = N.ORG9_ID
+			LEFT OUTER JOIN -- Hearing Tests
+				(
+					SELECT	H.EMPLOYEE_ID
+							, B.WO_No
+							, H.TEST_TYPE
+							, COALESCE(CASE WHEN B.Source_Type <> 'CLIENT' THEN 1 ELSE 0 END, 0) AS UNIT_TESTS
+							, COALESCE(CASE WHEN B.Source_Type = 'CLIENT' THEN 1 ELSE 0 END, 0) AS CLIENT_TESTS
+							, CASE WHEN (Left_Mid_Range_Avg >= 25 AND ROUND(Left_10dB_Change_Age_Corr, 2) >=7 AND ROUND(Left_10dB_Change_Age_Corr, 2) < 10)
+											OR (Right_Mid_Range_Avg >= 25 and ROUND(Right_10dB_Change_Age_Corr, 2) >=7 AND ROUND(Right_10dB_Change_Age_Corr ,2) < 10)
+									THEN 1 ELSE 0 END AS NEAR_SHIFT
+							, CASE WHEN COALESCE(EX.Left_STS, 0) + COALESCE(EX.Right_STS, 0) > 0 THEN 1 ELSE 0 END AS STS
+							, CASE WHEN COALESCE(EX.Left_PR, 0) + COALESCE(EX.Right_PR, 0) > 0 THEN 1 ELSE 0 END AS REC
+							--, H.test_date
+					FROM dbo.HEARING H
+						INNER JOIN
+							(
+								SELECT	EMPLOYEE_ID
+										, MAX(TEST_DATE + TEST_TIME) AS MAX_TEST_DATE_TIME
+								FROM dbo.HEARING
+								WHERE TEST_DATE BETWEEN @PARM_START AND @PARM_STOP
+								GROUP BY EMPLOYEE_ID
+							) M ON M.EMPLOYEE_ID = H.EMPLOYEE_ID
+								AND M.MAX_TEST_DATE_TIME = H.TEST_DATE + H.TEST_TIME
+						INNER JOIN dbo.EXM_HEARING EX ON EX.EMPLOYEE_ID = H.EMPLOYEE_ID
+													AND EX.TEST_DATE = H.TEST_DATE
+													AND EX.TEST_TIME = H.TEST_TIME
+						INNER JOIN dbo.BATCH B ON B.BATCH_ID = H.BATCH_ID
+						
+				) T ON T.EMPLOYEE_ID = P.EMPLOYEE_ID
+			LEFT OUTER JOIN -- Baseline
+				(
+					SELECT	EMPLOYEE_ID
+							, 1 AS BASELINE
+					FROM dbo.EXM_Hearing
+					WHERE ((Left_10dB_Baseline_Age_Corr = 'B' OR Right_10dB_Baseline_Age_Corr = 'B') AND Age_Correction_Applied <> 0)
+								OR ((Left_10dB_Baseline = 'B' OR Right_10dB_Baseline = 'B') AND Age_Correction_Applied = 0)
+				) B ON B.EMPLOYEE_ID = P.EMPLOYEE_ID
+		--WHERE P.ORG2_ID = @PARM_CLIENTID
+		--	AND (COALESCE(P.ORG9_ID, @PARM_ONE_FACILITY) IN (@PARM_FACILITYID) 
+		--		OR (COALESCE(P.ORG9_ID, '10000') IN (@PARM_FACILITYID)))
+		--	AND COALESCE(O9.INACTIVE, 0) = 0
+			WHERE ((P.EMPLOYMENT_STATUS = 'ACTIVE' AND @PARM_EMPLOYEE_STATUS = 'ACTIVE') 
+				OR @PARM_EMPLOYEE_STATUS IS NULL) -- All
+	) A
+	GROUP BY A.ORG2_ID
+			, A.ORG2_NAME
+			, A.ORG9_ID
+			, A.ORG9_NAME
+			, CASE WHEN A.DEPT_ID = '39083' AND A.POS_ID IN ('104923', '2531314') THEN '224192' ELSE A.DEPT_ID END
+			, A.WO_No
+
+	--select * from #TBL_TEMP --WHERE EE <> TESTED_EE ORDER BY DEPT_DESCRIPTION, ORG9_NAME
+
+SELECT	X.ORG2_ID				
+		, X.ORG2_NAME			
+		, X.ORG9_ID
+		, X.ORG9_NAME			
+		, X.DEPT_ID
+		, X.DEPT_DESCRIPTION
+		, SUM(X.EE)					AS EE
+		, SUM(X.EE_LESS_1_YR)		AS EE_LESS_1_YR		
+		, SUM(X.UNIT_TESTS)			AS UNIT_TESTS		
+		, SUM(X.CLIENT_TESTS)		AS CLIENT_TESTS		
+		, SUM(X.TOTAL_TESTS)		AS TOTAL_TESTS
+		, SUM(X.NOT_TESTED)			AS NOT_TESTED		
+		, SUM(X.NEAR_SHIFT)			AS NEAR_SHIFT		
+		, SUM(X.STS)				AS STS				
+		, SUM(X.REC)				AS REC				
+		, SUM(X.RETEST)				AS RETEST			
+		, SUM(X.MISSING_BL_GTR_1_YR)		AS MISSING_BL_GTR_1_YR
+		, COALESCE(SUM(X.UNIT_Days), 0)		AS UNIT_Days
+		, COALESCE(SUM(X.Base_Charge), 0)	AS Base_Charge
+		, CASE	WHEN X.ORG9_Service_End_Date IS NULL THEN 'Test Pending'
+				WHEN X.ORG9_Service_End_Date < GETDATE() THEN 'Testing Complete' 
+				ELSE 'Test Pending' END AS Testing_Status
+				--ELSE 'Last Test Date ' + CONVERT(VARCHAR(10), X.ORG9_Service_End_Date, 101) END AS Testing_Status
+		, CASE	WHEN X.ORG9_Service_End_Date IS NULL THEN 1
+				WHEN X.ORG9_Service_End_Date < GETDATE() THEN 0
+				ELSE 1 END AS Testing_Status_Ct
+		, (SUM(X.TOTAL_TESTS) * 1.0) / SUM(X.EE) AS PCT_COMP
+		, CASE	WHEN NOT(X.ORG9_Service_End_Date < GETDATE()) AND (SUM(X.TOTAL_TESTS) * 1.0) / SUM(X.EE) < 1 THEN 'White'
+				WHEN (SUM(X.TOTAL_TESTS) * 1.0) / SUM(X.EE) >= .9 THEN 'LimeGreen'
+				WHEN (SUM(X.TOTAL_TESTS) * 1.0) / SUM(X.EE) >= .7 AND (SUM(X.TOTAL_TESTS) * 1.0) / SUM(X.EE) < .9 THEN 'Yellow'
+				ELSE 'Red' END AS COLOR_COMPLETE
+		, CASE	WHEN SUM(X.UNIT_TESTS) = 0 THEN 'White'
+				WHEN (SUM(X.UNIT_TESTS) > 0 AND COALESCE(SUM(X.UNIT_Days), 0) = 0) OR (COALESCE(SUM(X.UNIT_Days), 0) > 0 AND (SUM(X.UNIT_TESTS) / (COALESCE(SUM(X.UNIT_Days), 0) * 96)) >=.9) THEN 'LimeGreen'
+				WHEN COALESCE(SUM(X.UNIT_Days), 0) > 0 AND (SUM(X.UNIT_TESTS) / (COALESCE(SUM(X.UNIT_Days), 0) * 96)) >=.7 AND (SUM(X.UNIT_TESTS) / (COALESCE(SUM(X.UNIT_Days), 0) * 96)) <.9 THEN 'Yellow'
+				ELSE 'Red' END AS COLOR_Testing_Efficiency
+FROM
+(
+
+	SELECT	A.ORG2_ID				
+			, A.ORG2_NAME			
+			, A.ORG9_ID
+			, A.ORG9_NAME
+			, A.DEPT_ID 
+			, CASE WHEN A.DEPT_ID IS NULL THEN 'UnClassified' ELSE PT.DESCRIPTION	END AS DEPT_DESCRIPTION
+			, A.WO_No
+			, A.EE AS EE
+			, B.TOTAL_EE
+			, A.EE_LESS_1_YR		
+			, A.UNIT_TESTS		
+			, A.CLIENT_TESTS		
+			, A.TOTAL_TESTS		
+			, A.NOT_TESTED		
+			, A.NEAR_SHIFT		
+			, A.STS				
+			, A.REC				
+			, A.RETEST			
+			, A.MISSING_BL_GTR_1_YR
+			, CONVERT(DEC(10,2), ROUND(B.UNIT_Days * ((A.EE * 1.0) / B.TOTAL_EE), 2))	AS UNIT_Days
+			, CONVERT(DEC(10,2), ROUND(B.Base_Charge * ((A.EE * 1.0) / B.TOTAL_EE), 2))	AS Base_Charge
+			, C.Service_End_Date AS ORG9_Service_End_Date
+	FROM #TBL_TEMP A
+		LEFT OUTER JOIN
+			(
+				SELECT	T.WO_No
+						, SUM(T.EE) AS TOTAL_EE
+						, N.UNIT_Days
+						, N.Base_Charge
+						, N.Service_End_Date
+				FROM #TBL_TEMP T
+					INNER JOIN #TBL_EXM_NAVISION N ON N.WO_No = T.WO_No
+				GROUP BY T.WO_No
+						, N.UNIT_Days
+						, N.Base_Charge
+						, N.Service_End_Date
+			) B ON B.WO_No = A.WO_No
+		LEFT OUTER JOIN
+			(
+				SELECT	Customer_No AS ORG9_ID
+						, MAX(Service_End_Date) AS Service_End_Date
+				FROM #TBL_EXM_NAVISION
+				GROUP BY Customer_No
+			) C ON C.ORG9_ID = A.ORG9_ID
+		LEFT OUTER JOIN dbo.TASKDEF PT ON PT.TASK_ID = A.DEPT_ID
+) X
+GROUP BY X.ORG2_ID				
+		, X.ORG2_NAME			
+		, X.ORG9_ID
+		, X.ORG9_NAME			
+		, X.DEPT_ID			
+		, X.DEPT_DESCRIPTION
+		, X.ORG9_Service_End_Date
+ORDER BY X.DEPT_DESCRIPTION
+		, X.ORG9_NAME

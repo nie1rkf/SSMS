@@ -1,0 +1,53 @@
+-- Respfit tests WHERE QNFT_OVERALL does not support the OVERALL_EVALUATION. 
+
+SELECT	T.EMPLOYEE_ID
+		, UPPER(P.LAST_NAME)	AS Last_Name
+		, UPPER(P.FIRST_NAME)	AS First_Name
+		, T.START_DATE + T.START_TIME AS TEST_DATETIME
+		, T.TEST_TYPE
+		, PPE.T2				AS FaceCoverage
+		, T.QNFT_OVERALL
+		, T.OVERALL_EVALUATION
+		, B.WO_No
+		, T.BATCH_ID 
+		, CASE WHEN T.OVERALL_EVALUATION = 'T'	AND T2 = 'F' and T.QNFT_OVERALL < 500 THEN 'Less than 500 required for full face'
+				WHEN T.OVERALL_EVALUATION = 'T' AND T2 = 'H' and T.QNFT_OVERALL < 100 THEN 'Less than 100 required for half face'
+				ELSE '' END AS Message
+FROM dbo.RESPFIT T
+	LEFT OUTER JOIN dbo.PPE ON PPE.PPE_ID = T.PPE_ID 
+	JOIN dbo.BATCH B ON B.BATCH_ID = T.BATCH_ID 
+	JOIN dbo.PERSONNEL P ON P.EMPLOYEE_ID = T.EMPLOYEE_ID
+WHERE ((PPE.T2 = 'H' AND T.QNFT_OVERALL < 100 AND T.OVERALL_EVALUATION = 'T')
+	OR (PPE.T2 = 'F' AND T.QNFT_OVERALL < 500 AND OVERALL_EVALUATION = 'T'))
+ORDER BY CONVERT(INT, T.BATCH_ID)
+		, T.EMPLOYEE_ID
+		, START_DATE + T.START_TIME DESC
+
+
+-- Respfit tests WHERE a QCS code indicates no test, while test values indicate a test was performed.
+SELECT	T.EMPLOYEE_ID
+		, UPPER(P.LAST_NAME)	AS Last_Name
+		, UPPER(P.FIRST_NAME)	AS First_Name
+		, T.START_DATE + T.START_TIME AS TEST_DATETIME
+		, T.TEST_TYPE
+		, T.QNFT_OVERALL
+		, T.OVERALL_EVALUATION
+		, O.option_type
+		, O.option_id
+		, O.description			AS Message
+FROM dbo.RESPFIT T
+	JOIN dbo.PERSONNEL P ON P.EMPLOYEE_ID = T.EMPLOYEE_ID
+	JOIN dbo.EXM_OptionsXref EXR 
+		JOIN dbo.EXM_Options O ON EXR.option_type = O.option_type 
+							AND EXR.option_id = O.option_id
+		ON EXR.EMPLOYEE_ID = T.EMPLOYEE_ID 
+		AND EXR.TEST_DATE = T.START_DATE
+		AND EXR.TEST_TIME = T.START_TIME
+		AND EXR.table_ref = 'respfit' 
+WHERE EXR.option_id <> '1138'
+	AND (T.OVERALL_EVALUATION = 'T' OR (T.QNFT_OVERALL IS NOT NULL AND T.QNFT_OVERALL <> 0))
+ORDER BY T.START_DATE + T.START_TIME
+		, T.TEST_TYPE
+		, T.EMPLOYEE_ID
+
+

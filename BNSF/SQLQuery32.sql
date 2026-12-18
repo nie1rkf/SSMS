@@ -1,0 +1,467 @@
+USE [DataPipe_PROD]
+GO
+
+/*
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+
+
+CREATE VIEW [dbo].[EXMCDF_BNSF_FRA] as 
+-- GDG 20140929
+
+-- 
+-- 1  = Bad SECOND_ID
+-- 2  = Bad BATCH
+-- 4  = Hearing Data Error
+-- 8  = Acuity Data Error
+-- 16 = HVF Data Error 
+-- 32 = Color Vision Data Error
+-- 128 = NOT FRA CERTIFIED 
+
+-- 20150402 GDG Fixed Acuity pass calculation FROM AVG <= 40 to each <= 40
+-- 20191010 RKF	Added addition fields for the new BSNF export feed
+*/
+SELECT	X.*
+		, FRA.FRA_Exception_Code
+		--==================================================================================================================================
+		-- New output for the new comman delimited feed
+		--==================================================================================================================================
+		, 'EXAMINETICS' + ','
+			+ COALESCE(VB_WO_No, '') + ','
+			+ COALESCE(CO_EMPLOYEE_ID, '') + ','
+			+ COALESCE(LAST_NAME, '') + ','
+			+ COALESCE(FIRST_NAME, '') + ','
+			+ COALESCE(ORG9_NAME, '') + ','
+			+ COALESCE(CONVERT(VARCHAR(10), CASE WHEN V_TEST_DATE < H_TEST_DATE THEN V_TEST_DATE ELSE H_TEST_DATE END , 101), '') + ',' 
+			+ COALESCE(Proficiency, '') + ','
+			+ 'FRA' + ','
+			+ '2' + ','
+			-- Hearing Average and Results
+			+ COALESCE(CONVERT(VARCHAR(5), RightEarAvg), '') + ',' 
+			+ COALESCE(CONVERT(VARCHAR(5), LeftEarAvg), '') + ',' 
+			+ COALESCE(AudioResult, '') + ','
+			-- Vision Acuity and Results
+			+ COALESCE(AcuityRight, '') + ',' 
+			+ COALESCE(AcuityLeft, '') + ',' 
+			+ COALESCE(AcuityBoth, '') + ',' 
+			+ COALESCE(AcuityResult, '') + ','
+			-- Vision Corrective Lens
+			+ COALESCE(CorrectiveLens, '') + ',' 
+			---- Vision Field Results
+			+ COALESCE(VFRight, '') + ',' 
+			+ COALESCE(VFLeft, '') + ',' 
+			+ COALESCE(VFRes, '') + ',' 
+			-- Vision Color Results
+			+ COALESCE(ColorResult, '') + ',' 
+			-- Vision Color
+			+ COALESCE(Color, '') + ',' 
+			-- Farnsworth Results
+			+ COALESCE(Farnswth_Flag, '') + ',' 
+			-- Farnsworth Proficiency
+			+ COALESCE(Proficiency, '') + ',' 
+			-- Farnsworth Exception
+			+ COALESCE(Exception, '') + ',' 
+
+			AS 'LINE_NEW'
+
+FROM
+(
+	SELECT	P.EMPLOYEE_ID	AS EXM_EMPLOYEE_ID
+			, P.ORG2_ID		AS PERS_ORG2_ID
+			, P.ORG9_ID		AS PERS_ORG9_ID
+			, O9.ORG_NAME	AS ORG9_NAME
+			, H.ORG9_ID		AS HEAR_ORG9_ID
+			, V.ORG9_ID		AS VISN_ORG9_ID
+			, RIGHT('00000000' + P.SECOND_ID, 8) AS CO_EMPLOYEE_ID
+			, P.LAST_NAME
+			, P.FIRST_NAME
+			, P.EMPLOYMENT_STATUS 
+			, P.GENDER
+			, P.BIRTH_DATE 
+			, Hb.WO_No 
+			, H.BATCH_ID		AS 'H_BATCH_ID'
+			, Hb.source_type	AS 'Hb_Source_Type'
+			, Hb.Source_Detail 	AS 'Hb_Source_Detail'
+			, Hb.DESCRIPTION 	AS 'Hb_DESCRIPTION'
+			, HCNT.HCNT			AS 'HearingTestsInWO'
+			, VB.WO_No			AS 'VB_WO_No'
+			, V.BATCH_ID		AS 'V_BATCH_ID'
+			, VB.source_type    AS 'VB_Source_Type'
+			, VB.Source_Detail 	AS 'VB_Source_Detail'
+			, VB.DESCRIPTION 	AS 'VB_Description'
+			, VCNT.VCNT			AS 'VisionTestsInWO'
+			, H.TEST_DATE		AS 'H_TEST_DATE'
+			, H.TEST_TIME		AS 'H_TEST_TIME'
+			, HID.id			AS 'HearingTestID'
+			, V.TEST_DATE		AS 'V_TEST_DATE'
+			, V.TEST_TIME		AS 'V_TEST_TIME'
+			, DATEDIFF(day , V.TEST_DATE , H.TEST_DATE ) AS 'TestLag'
+			, '[' + COALESCE(CONVERT(VARCHAR(4), H.LEFT_500HZ ), 'xx')		+ ','
+				  + COALESCE(CONVERT(VARCHAR(4), H.LEFT_1KHZ 	), 'xx')	+ ','
+				  + COALESCE(CONVERT(VARCHAR(4), H.LEFT_2KHZ 	), 'xx')	+ ','
+				  + COALESCE(CONVERT(VARCHAR(4), H.RIGHT_500HZ), 'xx')		+ ','
+				  + COALESCE(CONVERT(VARCHAR(4), H.RIGHT_1KHZ ), 'xx')		+ ','
+				  + COALESCE(CONVERT(VARCHAR(4), H.RIGHT_2KHZ ), 'xx')		+ ']' AS 'Audio_Data'
+			--==========================================================================================================
+			-- Values requested by BNSF for new feed
+			--==========================================================================================================
+			, (NULLIF(H.LEFT_500HZ , 92) + NULLIF(H.LEFT_1KHZ , 92) + NULLIF(H.LEFT_2KHZ ,92) ) /3   AS 'LeftEarAvg'
+			, (NULLIF(H.RIGHT_500HZ, 92) + NULLIF(H.RIGHT_1KHZ, 92) + NULLIF(H.RIGHT_2KHZ,92) ) /3	 AS 'RightEarAvg'
+			, CASE WHEN (NULLIF(H.LEFT_500HZ,92) + NULLIF(H.LEFT_1KHZ,92) + NULLIF(H.LEFT_2KHZ,92) ) /3	<= 40 
+							OR (NULLIF(H.RIGHT_500HZ,92) + NULLIF(H.RIGHT_1KHZ,92) + NULLIF(H.RIGHT_2KHZ,92) ) /3 <= 40 
+					THEN 'P' ELSE 'F' END 'AudioResult'
+
+			, '20/' + CONVERT(VARCHAR(4), V.FAR_RIGHT_ACUITY)	AS AcuityRight
+			, '20/' + CONVERT(VARCHAR(4), V.FAR_LEFT_ACUITY)	AS AcuityLeft
+			, '20/' + CONVERT(VARCHAR(4), V.FAR_BOTH_ACUITY)	AS AcuityBoth
+			, CASE WHEN V.FAR_LEFT_ACUITY <= 40 AND V.FAR_RIGHT_ACUITY <= 40 AND V.FAR_BOTH_ACUITY <= 40 THEN 'P' ELSE 'F' END AS 'AcuityResult'
+			, '20/' + COALESCE(CONVERT(VARCHAR(4), V.FAR_LEFT_ACUITY), 'xx') + ' '
+				+ '20/' + COALESCE(CONVERT(VARCHAR(4), V.FAR_RIGHT_ACUITY), 'xx') + ' '
+				+ '20/' + COALESCE(CONVERT(VARCHAR(4), V.FAR_BOTH_ACUITY), 'xx') + ' ' AS 'AcuityData'
+
+			, CASE	WHEN NOT (COALESCE(V.FAR_TEST_LENSES, 'F') = 'T' OR COALESCE(V.NEAR_TEST_LENSES	, 'F') = 'T' OR COALESCE(V.FAR_TEST_LENSES 	, 'F') = 'T') 
+					THEN 'N' ELSE 'Y' END AS 'CorrectiveLens'
+
+			, CASE WHEN NOT (COALESCE(V.[RIGHT_HVF_85], 'F') = 'T' OR COALESCE(V.[RIGHT_HVF_70], 'F') = 'T')	THEN 'F' ELSE 'P' END	AS 'VFRight'
+			, CASE WHEN NOT (COALESCE(V.[LEFT_HVF_85], 'F') = 'T' OR COALESCE(V.[LEFT_HVF_70], 'F') = 'T')		THEN 'F' ELSE 'P' END	AS 'VFLeft'
+			, CASE WHEN NOT ((COALESCE(V.[RIGHT_HVF_85], 'F') = 'T' OR COALESCE(V.[RIGHT_HVF_70], 'F') = 'T')
+								AND (COALESCE(V.[LEFT_HVF_85], 'F') = 'T' OR COALESCE(V.[LEFT_HVF_70], 'F') = 'T')) THEN 'F' ELSE 'P' END AS 'VFRes'
+
+			, CASE	WHEN (COALESCE(V.COLOR_NUMBER_CORRECT, 0) = V.COLOR_NUMBER_POSSIBLE AND V.COLOR_NUMBER_POSSIBLE = 8) OR COALESCE(FARNSWTH.RESULT, '')  = 'PASS'		
+					THEN 'P' ELSE 'F' END AS 'ColorResult'
+
+			, CASE WHEN FARNSWTH.EMPLOYEE_ID IS NOT NULL THEN 'Y' ELSE '' END AS Farnswth_Flag
+			--==========================================================================================================
+			, V.FAR_TEST_LENSES
+			, CASE	WHEN COALESCE([LEFT_HVF_85]	, 'F') = 'T'	THEN 'L85 ' ELSE '' END 
+			  + CASE WHEN COALESCE([LEFT_HVF_70], 'F') = 'T'	THEN 'L70 ' ELSE '' END 
+			  + CASE WHEN COALESCE([LEFT_HVF_55], 'F') = 'T'	THEN 'L55 ' ELSE '' END 
+			  + CASE WHEN COALESCE([LEFT_HVF_45], 'F') = 'T'	THEN 'L45 ' ELSE '' END 
+			  + CASE WHEN COALESCE([RIGHT_HVF_85], 'F') = 'T'	THEN 'R85 ' ELSE '' END 
+			  + CASE WHEN COALESCE([RIGHT_HVF_70], 'F') = 'T'	THEN 'R70 ' ELSE '' END 
+			  + CASE WHEN COALESCE([RIGHT_HVF_55], 'F') = 'T'	THEN 'R55 ' ELSE '' END 
+			  + CASE WHEN COALESCE([RIGHT_HVF_45], 'F') = 'T'	THEN 'R45 ' ELSE '' END 'HVF_DATA'
+			, CASE	WHEN ([LEFT_HVF_85] = 'T' OR [LEFT_HVF_70] = 'T') AND ([RIGHT_HVF_85] = 'T' OR [RIGHT_HVF_70] = 'T') THEN 'PASS' 
+					WHEN ([LEFT_HVF_85] = 'T' OR [LEFT_HVF_70] = 'T') AND NOT ([RIGHT_HVF_85] = 'T' OR [RIGHT_HVF_70] = 'T') THEN 'HVF Failed Right'
+					WHEN NOT ([LEFT_HVF_85] = 'T' OR [LEFT_HVF_70] = 'T') AND ([RIGHT_HVF_85] = 'T' OR [RIGHT_HVF_70] = 'T') THEN 'HVF Failed Left'
+					WHEN NOT ([LEFT_HVF_85] = 'T' OR [LEFT_HVF_70] = 'T') AND NOT ([RIGHT_HVF_85] = 'T' OR [RIGHT_HVF_70] = 'T') THEN 'HVF Failed Both'
+					WHEN [LEFT_HVF_85] IS NULL
+						 AND [LEFT_HVF_70] IS NULL
+						 AND [LEFT_HVF_55] IS NULL
+						 AND [LEFT_HVF_45] IS NULL
+						 AND [RIGHT_HVF_85] IS NULL
+						 AND [RIGHT_HVF_70] IS NULL 
+						 AND [RIGHT_HVF_55] IS NULL 
+						 AND [RIGHT_HVF_45] IS NULL THEN 'HVF NOT Recorded'
+					WHEN  ([LEFT_HVF_85] IS NULL
+						 AND [LEFT_HVF_70] IS NULL
+						 AND [LEFT_HVF_55] IS NULL
+						 AND [LEFT_HVF_45] IS NULL)
+						 AND NOT 
+						 ([RIGHT_HVF_85] IS NULL
+						 AND [RIGHT_HVF_70] IS NULL 
+						 AND [RIGHT_HVF_55] IS NULL 
+						 AND [RIGHT_HVF_45] IS NULL) THEN 'HVF LEFT NOT Recorded'
+					WHEN NOT ([LEFT_HVF_85] IS NULL
+						 AND [LEFT_HVF_70] IS NULL
+						 AND [LEFT_HVF_55] IS NULL
+						 AND [LEFT_HVF_45] IS NULL)
+						 AND 
+						 ([RIGHT_HVF_85] IS NULL
+						 AND [RIGHT_HVF_70] IS NULL 
+						 AND [RIGHT_HVF_55] IS NULL 
+						 AND [RIGHT_HVF_45] IS NULL) THEN 'FOV RIGHT NOT Recorded' ELSE 'HVF Fail' END AS 'HVFResult'
+
+			--, [COLOR_NUMBER_CORRECT]
+			--, [COLOR_NUMBER_POSSIBLE]
+			--, [TISC_YELLOW]
+			--, [TISC_GREEN]
+			--, [TISC_RED]
+			--, [TISC_BLUE]
+			--, [COLOR_PASS]
+			--, CASE WHEN NOT (COALESCE(COLOR_PASS, 'F') = 'T') THEN 'PASS' ELSE 'FAIL' END as 'ColorResult'
+			, COALESCE(CONVERT(VARCHAR(16), COLOR_NUMBER_CORRECT), 'NULL')  + '/' +  COALESCE(CONVERT(VARCHAR(16), COLOR_NUMBER_POSSIBLE), 'NULL') AS 'Color'
+			, COALESCE(FARNSWTH.RESULT, '') AS 'Farnsworth'
+
+			--, COLOR_PASS
+			--, V.FAR_TEST_LENSES
+			, CASE	WHEN V.FAR_TEST_LENSES = 'T' THEN '0004' 
+					WHEN NOT COALESCE(V.FAR_TEST_LENSES, 'F') = 'T' 
+						--AND ((NULLIF(H.LEFT_500HZ,92) + NULLIF(H.LEFT_1KHZ,92) + NULLIF(H.LEFT_2KHZ,92) ) /3	<= 40 AND (NULLIF(H.RIGHT_500HZ,92) + NULLIF(H.RIGHT_1KHZ,92) + NULLIF(H.RIGHT_2KHZ,92) ) /3 <= 40 )	-- AudioPass
+						--AND ([FAR_LEFT_ACUITY] <= 40 AND  [FAR_RIGHT_ACUITY] <= 40 AND [FAR_BOTH_ACUITY] <= 40 )										-- AcuityPass
+						--AND (([LEFT_HVF_85] = 'T' OR [LEFT_HVF_70] = 'T') AND ([RIGHT_HVF_85] = 'T' OR [RIGHT_HVF_70] = 'T'))				-- FOVPass
+						---- AND ColorPass TBD
+					THEN '0005'
+					ELSE '    ' END as 'Proficiency'
+
+			, REPLACE(RTRIM(
+			  CASE WHEN NOT (V.FAR_LEFT_ACUITY <= 40 AND V.FAR_RIGHT_ACUITY <= 40 AND V.FAR_BOTH_ACUITY <= 40) THEN 'DISTANCE ' ELSE '' END	--2 = DISTANCE
+				+ CASE WHEN NOT ((COALESCE(V.LEFT_HVF_85, 'F') = 'T' OR COALESCE(V.LEFT_HVF_70, 'F') = 'T') AND (COALESCE(V.RIGHT_HVF_85, 'F') = 'T' OR COALESCE(V.RIGHT_HVF_70, 'F') = 'T')) THEN 'FIELDS ' ELSE '' END --4 = FIELDS
+				+ CASE WHEN NOT (COALESCE(FARNSWTH.RESULT, '') = 'PASS') AND CT.FARNS_CT = 2 THEN 'COLOR ' ELSE '' END						--8 = COLOR
+				+ CASE WHEN NOT ((NULLIF(H.LEFT_500HZ, 92) + NULLIF(H.LEFT_1KHZ, 92) + NULLIF(H.LEFT_2KHZ, 92)) * 1.0  /3	<= 40 
+									OR (NULLIF(H.RIGHT_500HZ, 92) + NULLIF(H.RIGHT_1KHZ, 92) + NULLIF(H.RIGHT_2KHZ, 92)) * 1.0  /3 <= 40 ) THEN 'HEARING ' ELSE '' END 	--16 = HEARING
+				+ CASE WHEN (NOT (COALESCE(V.COLOR_NUMBER_CORRECT, 0) = V.COLOR_NUMBER_POSSIBLE AND V.COLOR_NUMBER_POSSIBLE = 8)
+								AND NOT (COALESCE(FARNSWTH.RESULT, '') = 'PASS') AND COALESCE(CT.FARNS_CT, 0) < 2) THEN 'EXM' ELSE '' END ),' ', ', ') AS 'Exception'
+
+			, CASE WHEN NOT (V.FAR_LEFT_ACUITY <= 40 AND V.FAR_RIGHT_ACUITY <= 40 AND V.FAR_BOTH_ACUITY <= 40) THEN 2 ELSE 0 END	--2 = DISTANCE
+				+ CASE WHEN NOT ((COALESCE(V.LEFT_HVF_85, 'F') = 'T' OR COALESCE(V.LEFT_HVF_70, 'F') = 'T') AND (COALESCE(V.RIGHT_HVF_85, 'F') = 'T' OR COALESCE(V.RIGHT_HVF_70, 'F') = 'T')) THEN 4 ELSE 0 END --4 = FIELDS
+				+ CASE WHEN NOT (COALESCE(FARNSWTH.RESULT, '') = 'PASS') AND CT.FARNS_CT = 2 THEN 8 ELSE 0 END						--8 = COLOR
+				+ CASE WHEN NOT ((NULLIF(H.LEFT_500HZ, 92) + NULLIF(H.LEFT_1KHZ, 92) + NULLIF(H.LEFT_2KHZ, 92)) * 1.0  /3	<= 40 
+									OR (NULLIF(H.RIGHT_500HZ, 92) + NULLIF(H.RIGHT_1KHZ, 92) + NULLIF(H.RIGHT_2KHZ, 92)) * 1.0  /3 <= 40 ) THEN 16 ELSE 0 END	--16 = HEARING
+				+ CASE WHEN (NOT (COALESCE(V.COLOR_NUMBER_CORRECT, 0) = V.COLOR_NUMBER_POSSIBLE AND V.COLOR_NUMBER_POSSIBLE = 8)
+								AND NOT (COALESCE(FARNSWTH.RESULT, '') = 'PASS') AND COALESCE(CT.FARNS_CT, 0) < 2) THEN 32 ELSE 0 END AS Exception_Code -- 32 = EXM
+
+			, CASE WHEN COALESCE(P.SECOND_ID , '') = '' THEN 1 ELSE 0 END																												-- 1  = Bad SECOND_ID
+				+ CASE WHEN V.BATCH_ID IS NULL OR H.BATCH_ID IS NULL THEN 2 ELSE 0 END																										-- 2  = Bad BATCH
+				+ CASE WHEN H.LEFT_500HZ   IS NULL OR H.LEFT_1KHZ IS NULL OR H.LEFT_2KHZ IS NULL OR H.RIGHT_500HZ IS NULL OR H.RIGHT_1KHZ IS NULL OR H.RIGHT_2KHZ IS NULL THEN 4 ELSE 0 END	-- 4  = Hearing Data Error
+				+ CASE WHEN V.FAR_LEFT_ACUITY IS NULL OR V.FAR_RIGHT_ACUITY IS NULL OR V.FAR_BOTH_ACUITY IS NULL THEN 8 ELSE 0 END															-- 8  = Acuity Data Error
+				+ CASE WHEN  (V.LEFT_HVF_85 IS NULL
+							 AND V.LEFT_HVF_70 IS NULL
+							 AND V.LEFT_HVF_55 IS NULL
+							 AND V.LEFT_HVF_45 IS NULL)
+							 OR
+							 (V.RIGHT_HVF_85 IS NULL
+							 AND V.RIGHT_HVF_70 IS NULL 
+							 AND V.RIGHT_HVF_55 IS NULL 
+							 AND V.RIGHT_HVF_45 IS NULL) THEN 16 ELSE 0 END																													-- 16 = HVF Data Error
+				+ CASE WHEN (COLOR_NUMBER_CORRECT IS NULL OR COLOR_NUMBER_POSSIBLE is null) AND FARNSWTH.RESULT IS NULL THEN 32 ELSE 0 END 													-- 32 = Color Vision Data Error
+				+ CASE WHEN NOT -- NOT other error
+					(COALESCE(SECOND_ID , '') = ''
+						OR (V.BATCH_ID IS NULL OR H.BATCH_ID IS NULL)
+						OR (H.LEFT_500HZ IS NULL OR H.LEFT_1KHZ IS NULL OR H.LEFT_2KHZ IS NULL OR H.RIGHT_500HZ IS NULL OR H.RIGHT_1KHZ IS NULL OR H.RIGHT_2KHZ is NULL)
+						OR (V.FAR_LEFT_ACUITY IS NULL OR V.FAR_RIGHT_ACUITY IS NULL OR V.FAR_BOTH_ACUITY IS NULL)
+						OR	((V.LEFT_HVF_85 IS NULL
+								 AND V.LEFT_HVF_70 IS NULL
+								 AND V.LEFT_HVF_55 IS NULL
+								 AND V.LEFT_HVF_45 IS NULL)
+								 OR
+								 (V.RIGHT_HVF_85 IS NULL
+								 AND V.RIGHT_HVF_70 IS NULL 
+								 AND V.RIGHT_HVF_55 IS NULL 
+								 AND V.RIGHT_HVF_45 IS NULL))
+						OR ((COLOR_NUMBER_CORRECT IS NULL OR COLOR_NUMBER_POSSIBLE IS NULL) 
+							AND FARNSWTH.RESULT IS NULL))
+					AND -- AND NOT FRA CERT
+					(
+						NOT ((NULLIF(H.LEFT_500HZ,92) + NULLIF(H.LEFT_1KHZ,92) + NULLIF(H.LEFT_2KHZ,92) ) /3 <= 40 OR (NULLIF(H.RIGHT_500HZ,92) + NULLIF(H.RIGHT_1KHZ,92) + NULLIF(H.RIGHT_2KHZ,92) ) /3 <= 40 )
+						OR NOT (V.FAR_LEFT_ACUITY <= 40 AND  V.FAR_RIGHT_ACUITY <= 40 AND V.FAR_BOTH_ACUITY <= 40 	) 
+						OR NOT ((COALESCE(V.LEFT_HVF_85, 'F') = 'T' OR COALESCE(V.LEFT_HVF_70, 'F') = 'T') AND (COALESCE(V.RIGHT_HVF_85, 'F') = 'T' OR COALESCE(V.RIGHT_HVF_70, 'F') = 'T')) 
+						OR NOT ((COLOR_NUMBER_CORRECT = COLOR_NUMBER_POSSIBLE AND COLOR_NUMBER_POSSIBLE = 8)		
+								OR COALESCE(FARNSWTH.RESULT, '') = 'PASS')
+					) THEN 128 ELSE 0 END 																	-- 128 = NOT FRA CERTIFIED 
+					AS 'ErrorCode'
+
+			-- ERROR DESCRIPTION
+			, CASE WHEN COALESCE(SECOND_ID , '') = '' THEN '[Second_ID]' ELSE '' END																														-- 1  = Bad SECOND_ID
+				+ CASE WHEN V.BATCH_ID IS NULL OR H.BATCH_ID IS NULL THEN '[BATCH_ID]' ELSE '' END																												-- 2  = Bad BATCH
+				+ CASE WHEN H.LEFT_500HZ IS NULL OR H.LEFT_1KHZ IS NULL OR H.LEFT_2KHZ IS NULL OR H.RIGHT_500HZ IS NULL OR H.RIGHT_1KHZ IS NULL OR H.RIGHT_2KHZ IS NULL THEN '[Hearing Data Error]' ELSE '' END	-- 4  = Hearing Data Error
+				+ CASE WHEN [FAR_LEFT_ACUITY] IS NULL OR [FAR_RIGHT_ACUITY] IS NULL OR [FAR_BOTH_ACUITY] IS NULL THEN '[Acuity Data Error]' ELSE '' END															-- 8  = Acuity Data Error
+				+ CASE WHEN  ([LEFT_HVF_85] IS NULL
+							 AND [LEFT_HVF_70] IS NULL
+							 AND [LEFT_HVF_55] IS NULL
+							 AND [LEFT_HVF_45] IS NULL)
+							 OR
+							 ([RIGHT_HVF_85] IS NULL
+							 AND [RIGHT_HVF_70] IS NULL 
+							 AND [RIGHT_HVF_55] IS NULL 
+							 AND [RIGHT_HVF_45] IS NULL) THEN '[HVF Data Error]' ELSE '' END																													-- 16 = HVF Data Error 
+				+ CASE WHEN (COLOR_NUMBER_CORRECT IS NULL OR COLOR_NUMBER_POSSIBLE IS NULL) AND FARNSWTH.RESULT IS NULL THEN '[Color Data Error]' ELSE '' END 													-- 32 = Color Vision Data Error
+				+ CASE WHEN NOT -- NOT other error
+					(COALESCE(SECOND_ID , '') = ''
+						OR (V.BATCH_ID IS NULL OR H.BATCH_ID is null)
+						OR (H.LEFT_500HZ   IS NULL OR H.LEFT_1KHZ 	IS NULL OR H.LEFT_2KHZ 	IS NULL OR H.RIGHT_500HZ 	IS NULL OR H.RIGHT_1KHZ 	IS NULL OR H.RIGHT_2KHZ 	is NULL)
+						OR ([FAR_LEFT_ACUITY] IS NULL OR [FAR_RIGHT_ACUITY] IS NULL OR [FAR_BOTH_ACUITY] IS NULL)
+						OR	(([LEFT_HVF_85] IS NULL
+								 AND [LEFT_HVF_70] IS NULL
+								 AND [LEFT_HVF_55] IS NULL
+								 AND [LEFT_HVF_45] IS NULL)
+								 OR
+								 ([RIGHT_HVF_85] IS NULL
+								 AND [RIGHT_HVF_70] IS NULL 
+								 AND [RIGHT_HVF_55] IS NULL 
+								 AND [RIGHT_HVF_45] IS NULL)))
+					AND -- AND NOT FRA CERT
+						(NOT ((NULLIF(H.LEFT_500HZ,92) + NULLIF(H.LEFT_1KHZ,92) + NULLIF(H.LEFT_2KHZ,92) ) /3	<= 40 OR (NULLIF(H.RIGHT_500HZ,92) + NULLIF(H.RIGHT_1KHZ,92) + NULLIF(H.RIGHT_2KHZ,92) ) /3 <= 40 )
+							OR NOT ([FAR_LEFT_ACUITY] <= 40 AND  [FAR_RIGHT_ACUITY] <= 40 AND [FAR_BOTH_ACUITY] <= 40 ) 
+							OR NOT ((COALESCE([LEFT_HVF_85], 'F') = 'T' OR COALESCE([LEFT_HVF_70], 'F') = 'T') AND (COALESCE([RIGHT_HVF_85], 'F') = 'T' OR COALESCE([RIGHT_HVF_70], 'F') = 'T')) 
+							OR NOT ((COLOR_NUMBER_CORRECT = COLOR_NUMBER_POSSIBLE AND COLOR_NUMBER_POSSIBLE = 8) OR COALESCE(FARNSWTH.RESULT, 'NONE') = 'PASS'))
+						THEN '[NOT FRA CERTIFIED]' ELSE '' END																															-- 128 = NOT FRA CERTIFIED 
+					AS 'ErrorDesc'
+
+			, CASE	WHEN ((NULLIF(H.LEFT_500HZ,92) + NULLIF(H.LEFT_1KHZ,92) + NULLIF(H.LEFT_2KHZ,92) ) /3 <= 40 OR (NULLIF(H.RIGHT_500HZ,92) + NULLIF(H.RIGHT_1KHZ,92) + NULLIF(H.RIGHT_2KHZ,92) ) /3 <= 40 ) 
+							AND ([FAR_LEFT_ACUITY] <= 40 AND  [FAR_RIGHT_ACUITY] <= 40 AND [FAR_BOTH_ACUITY] <= 40 ) 
+							AND ((COALESCE([LEFT_HVF_85], 'F') = 'T' OR COALESCE([LEFT_HVF_70], 'F') = 'T') AND (COALESCE([RIGHT_HVF_85], 'F') = 'T' OR COALESCE([RIGHT_HVF_70], 'F') = 'T')) 
+							AND ((COLOR_NUMBER_CORRECT = COLOR_NUMBER_POSSIBLE AND COLOR_NUMBER_POSSIBLE = 8) OR COALESCE(FARNSWTH.RESULT, 'NONE') = 'PASS') 
+					THEN CONVERT(CHAR(11), 'EXAMINETICS') 
+						+ CONVERT(CHAR(11), VB.WO_No ) 
+						+ CONVERT(CHAR(8), RIGHT('00000000' + P.SECOND_ID, 8)) 
+						+ CONVERT(CHAR(22), ' ')  								
+						+ CONVERT(CHAR(20), LEFT(COALESCE(P.LAST_NAME , ''), 20))  
+						+ CONVERT(CHAR(15), LEFT(COALESCE(P.FIRST_NAME , ''), 15)) 
+						+ CONVERT(CHAR(10), CASE WHEN V.TEST_DATE < H.TEST_DATE THEN V.TEST_DATE ELSE H.TEST_DATE END , 121) 
+						+ CONVERT(CHAR(4), CASE WHEN COALESCE(V.FAR_TEST_LENSES, 'F') = 'T' THEN '0004' ELSE '0005' END ) 
+						+ CONVERT(CHAR(50), 'FRA') 
+						+ CONVERT(CHAR(1), '2')
+					ELSE '' END AS 'LINE'
+			--==================================================================================================================================
+			-- New output for the new comman delimited feed
+			--==================================================================================================================================
+			, 'EXAMINETICS' + ','
+				+ COALESCE(VB.WO_No, '') + ','
+				+ COALESCE(RIGHT('00000000' + P.SECOND_ID, 8), '') + ','
+				+ COALESCE(P.LAST_NAME, '') + ','
+				+ COALESCE(P.FIRST_NAME, '') + ','
+				+ COALESCE(CONVERT(VARCHAR(10), CASE WHEN V.TEST_DATE < H.TEST_DATE THEN V.TEST_DATE ELSE H.TEST_DATE END , 101), '') + ',' 
+				+ COALESCE(CASE WHEN COALESCE(V.FAR_TEST_LENSES, 'F') = 'T' THEN '0004' ELSE '0005' END, '') + ','
+				+ 'FRA' + ','
+				+ '2' + ','
+				-- Hearing Average and Results
+				+ COALESCE(CONVERT(VARCHAR(5), CONVERT(DEC(10,2), (NULLIF(H.RIGHT_500HZ, 92) + NULLIF(H.RIGHT_1KHZ, 92) + NULLIF(H.RIGHT_2KHZ,92)) /3)), '') + ',' 
+				+ COALESCE(CONVERT(VARCHAR(5), CONVERT(DEC(10,2), (NULLIF(H.LEFT_500HZ , 92) + NULLIF(H.LEFT_1KHZ , 92) + NULLIF(H.LEFT_2KHZ ,92)) /3)), '') + ',' 
+				+ COALESCE(CASE WHEN (NULLIF(H.LEFT_500HZ,92) + NULLIF(H.LEFT_1KHZ,92) + NULLIF(H.LEFT_2KHZ,92) ) /3	<= 40 
+														OR (NULLIF(H.RIGHT_500HZ,92) + NULLIF(H.RIGHT_1KHZ,92) + NULLIF(H.RIGHT_2KHZ,92) ) /3 <= 40 THEN 'P' ELSE 'F' END, '') + ','
+				-- Vision Acuity and Results
+				+ COALESCE('20/' + CONVERT(VARCHAR(4), V.FAR_RIGHT_ACUITY), '') + ',' 
+				+ COALESCE('20/' + CONVERT(VARCHAR(4), V.FAR_LEFT_ACUITY), '') + ',' 
+				+ COALESCE('20/' + CONVERT(VARCHAR(4), V.FAR_BOTH_ACUITY), '') + ',' 
+				+ COALESCE(CASE WHEN V.FAR_LEFT_ACUITY <= 40 AND V.FAR_RIGHT_ACUITY <= 40 AND V.FAR_BOTH_ACUITY <= 40 THEN 'P' ELSE 'F' END, '') + ','
+
+				-- Vision Corrective Lens
+				+ COALESCE(CASE	WHEN NOT (COALESCE(V.FAR_TEST_LENSES, 'F') = 'T' OR COALESCE(V.NEAR_TEST_LENSES	, 'F') = 'T' OR COALESCE(V.FAR_TEST_LENSES 	, 'F') = 'T') THEN 'N' ELSE 'Y' END, '') + ',' 
+
+				---- Vision Field Results
+				+ COALESCE(CASE WHEN NOT (COALESCE(V.[RIGHT_HVF_85], 'F') = 'T' OR COALESCE(V.[RIGHT_HVF_70], 'F') = 'T') THEN 'F' ELSE 'P' END, '') + ',' 
+				+ COALESCE(CASE WHEN NOT (COALESCE(V.[LEFT_HVF_85], 'F') = 'T' OR COALESCE(V.[LEFT_HVF_70], 'F') = 'T')	  THEN 'F' ELSE 'P' END, '') + ',' 
+				+ COALESCE(CASE WHEN NOT ((COALESCE(V.[RIGHT_HVF_85], 'F') = 'T' OR COALESCE(V.[RIGHT_HVF_70], 'F') = 'T')
+									AND (COALESCE(V.[LEFT_HVF_85], 'F') = 'T' OR COALESCE(V.[LEFT_HVF_70], 'F') = 'T')) THEN 'F' ELSE 'P' END, '') + ',' 
+
+				-- Vision Color Results
+				+ COALESCE(CASE	WHEN (COALESCE(V.COLOR_NUMBER_CORRECT, 0) = V.COLOR_NUMBER_POSSIBLE AND V.COLOR_NUMBER_POSSIBLE = 8) OR COALESCE(FARNSWTH.RESULT, '')  = 'PASS'		
+													THEN 'P' ELSE 'F' END, '') + ',' 
+
+				-- Farnsworth Results
+				+ COALESCE(CASE WHEN FARNSWTH.EMPLOYEE_ID IS NOT NULL THEN 'Y' ELSE '' END, '') 
+			
+			
+				AS 'LINE_NEW'
+			--==================================================================================================================================
+	FROM dbo.PERSONNEL P
+		LEFT OUTER JOIN dbo.EXM_ORGINFO O9 ON O9.ORG_ID = P.ORG9_ID
+		JOIN dbo.HEARING H ON H.EMPLOYEE_ID = P.EMPLOYEE_ID
+						-- latest test only.... 20150113
+						AND H.TEST_DATE + H.TEST_TIME = (SELECT MAX(TEST_DATE + TEST_TIME) FROM dbo.HEARING H2 WHERE H2.EMPLOYEE_ID = H.EMPLOYEE_ID )
+		JOIN EXM_Hearing_Test_ID HID on HID.Employee_id = H.EMPLOYEE_ID AND HID.Record_Date = H.TEST_DATE AND HID.Record_Time = H.TEST_TIME 
+		JOIN dbo.BATCH HB ON HB.BATCH_ID = H.BATCH_ID 
+		JOIN 
+			(
+				SELECT	EMPLOYEE_ID
+						, TEST_DATE
+						, TEST_TIME
+						, WO_No
+				FROM 
+				(
+					SELECT	EMPLOYEE_ID
+							, TEST_DATE
+							, TEST_TIME
+							, HB2.WO_No 
+							, ROW_NUMBER() OVER (PARTITION BY EMPLOYEE_ID, WO_No ORDER BY EMPLOYEE_ID, TEST_DATE DESC, TEST_TIME DESC) AS RNK
+					FROM dbo.HEARING H2 
+						JOIN dbo.BATCH HB2 ON HB2.BATCH_ID = H2.BATCH_ID 
+					WHERE H2.ORG2_ID = '102457'
+						AND HB2.WO_No IS NOT NULL 
+				) T1
+				WHERE RNK = 1
+			) HLast ON HLast.EMPLOYEE_ID = H.EMPLOYEE_ID
+					AND HLast.WO_No = HB.WO_No 
+					AND HLast.TEST_DATE = H.TEST_DATE
+					AND HLast.TEST_TIME = H.TEST_TIME 
+		JOIN dbo.VISION V 
+				JOIN dbo.BATCH VB ON VB.batch_id = V.BATCH_ID 
+				JOIN
+					(
+						SELECT	EMPLOYEE_ID
+								, TEST_DATE
+								, TEST_TIME
+								, WO_No
+						FROM 
+						(
+							SELECT EMPLOYEE_ID
+									, TEST_DATE
+									, TEST_TIME
+									, VB2.WO_No 
+									, ROW_NUMBER() OVER (PARTITION BY EMPLOYEE_ID, WO_No ORDER BY EMPLOYEE_ID, TEST_DATE DESC, TEST_TIME DESC) AS RNK
+							FROM dbo.VISION V2 
+								JOIN dbo.BATCH VB2 ON VB2.BATCH_ID = V2.BATCH_ID 
+							WHERE V2.ORG2_ID = '102457'
+								AND VB2.WO_No IS NOT NULL 
+						) T1
+						WHERE RNK = 1
+					) VLast ON VLast.EMPLOYEE_ID = V.EMPLOYEE_ID 
+							AND VLast.WO_No = VB.WO_No 
+							AND VLast.TEST_DATE = V.TEST_DATE
+							AND VLast.TEST_TIME = V.TEST_TIME 
+			ON V.EMPLOYEE_ID = P.EMPLOYEE_ID
+				AND VB.WO_No = HB.WO_No 
+		
+		LEFT OUTER JOIN dbo.EXM_VisioNOTher FARNSWTH
+				JOIN dbo.EXM_VisionOtherTestRef VTR ON VTR.ID = FARNSWTH.VisioNOTherTestRef_ID
+				JOIN dbo.BATCH VOB ON VOB.BATCH_ID = FARNSWTH.BATCH_ID 
+				JOIN
+					(
+						SELECT	ID
+								, RESULT
+						FROM 
+						(
+							SELECT	VO2.ID
+									, VO2.RESULT 
+									, ROW_NUMBER() OVER (PARTITION BY EMPLOYEE_ID, WO_NO ORDER BY EMPLOYEE_ID, TEST_DATE DESC, TEST_TIME DESC, VO2.ID DESC) AS RNK 
+							FROM dbo.EXM_VisioNOTher VO2 
+									JOIN dbo.EXM_VisioNOTherTestRef VTR2 ON VTR2.ID = VO2.VisioNOTherTestRef_ID
+									JOIN dbo.BATCH VOB2 ON VOB2.BATCH_ID = VO2.BATCH_ID 
+							WHERE VOB2.WO_No IS NOT NULL
+								AND VO2.RESULT = 'PASS'
+								AND VTR2.TestName = 'Farnsworth D-15'
+						 ) T1 
+						 WHERE RNK = 1 
+					  ) VOLast ON VOLast.ID = FARNSWTH.ID
+			ON FARNSWTH.EMPLOYEE_ID = P.EMPLOYEE_ID 
+				AND VOB.WO_No = hb.WO_No 
+		JOIN (SELECT EMPLOYEE_ID, WO_NO, COUNT(*) VCNT FROM dbo.VISION V3 JOIN dbo.BATCH VB3 on V3.BATCH_ID = VB3.BATCH_ID  WHERE ORG2_ID = '102457' GROUP BY EMPLOYEE_ID, WO_NO) VCNT on VCNT.EMPLOYEE_ID = V.EMPLOYEE_ID AND VCNT.WO_No = VB.WO_No 
+		JOIN (SELECT EMPLOYEE_ID, WO_NO, COUNT(*) HCNT FROM dbo.HEARING H3 JOIN dbo.BATCH HB3 on H3.BATCH_ID = HB3.BATCH_ID WHERE ORG2_ID = '102457' GROUP BY EMPLOYEE_ID, WO_NO) HCNT on HCNT.EMPLOYEE_ID = H.EMPLOYEE_ID AND HCNT.WO_No = HB.WO_No 
+		LEFT OUTER JOIN 
+			(
+				SELECT	F.EMPLOYEE_ID
+						, F.BATCH_ID
+						, COUNT(F.EMPLOYEE_ID) AS FARNS_CT
+				FROM dbo.EXM_VisionOther F
+					INNER JOIN dbo.EXM_VisionOtherTestRef VTO ON VTO.ID = F.VisionOtherTestRef_ID
+				GROUP BY F.EMPLOYEE_ID
+						, F.BATCH_ID
+			) CT ON CT.EMPLOYEE_ID = V.EMPLOYEE_ID
+				AND CT.BATCH_ID = V.BATCH_ID
+	WHERE P.ORG2_ID = '102457' -- AND (V.TEST_DATE >= '20140101' OR H.TEST_DATE >= '20140101')
+		AND VB.WO_No = HB.WO_No 
+) X
+	LEFT OUTER JOIN 
+		(
+			SELECT	EMPLOYEE_ID
+					, TEST_DATE
+					, SUM(EXCEPTION_CODE) AS FRA_Exception_Code
+			FROM dbo.EXM_FRAExceptionsResolution A
+			WHERE DELETED = 0
+			GROUP BY EMPLOYEE_ID
+					, TEST_DATE
+		) FRA ON FRA.EMPLOYEE_ID = X.EXM_EMPLOYEE_ID
+				AND FRA.TEST_DATE = X.H_TEST_DATE
+				AND FRA.FRA_Exception_Code & X.Exception_Code > 0
+
+where YEAR(H_TEST_DATE) = 2019
+AND Exception_Code > 0
+--GO
+
+

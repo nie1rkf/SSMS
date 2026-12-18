@@ -1,0 +1,329 @@
+DECLARE @PARM_START	DATETIME
+DECLARE @PARM_STOP	DATETIME
+DECLARE @PARM_PAGE	DEC(5,2)
+
+SET @PARM_START = '8/25/2013'
+SET @PARM_STOP = '9/28/2013'
+SET @PARM_PAGE = 64
+
+DECLARE @TBL_TEMP TABLE
+(
+	AE				VARCHAR(65)
+	, OHS_ID		VARCHAR(20)
+	, OHS_NAME		VARCHAR(50)
+	, BLOCKED		INT
+	, PERIOD		INT
+	, PLN_HUB_HOME	DEC(5,2)
+	, PLN_HUB_AWAY	DEC(5,2)
+	, PLN_ROUTED	DEC(5,2)
+	, PLN_RAIL		DEC(5,2)
+)
+
+DECLARE @TBL_OTHER TABLE
+(
+	AE				VARCHAR(65)
+	, OHS_ID		VARCHAR(25)
+	, OHS_NAME		VARCHAR(50)
+	, BLOCKED		INT
+	, PERIOD		INT
+	, PLN_HUB_HOME	DEC(5,2)
+	, PLN_HUB_AWAY	DEC(5,2)
+	, PLN_ROUTED	DEC(5,2)
+	, PLN_RAIL		DEC(5,2)
+	, CT			INT
+)
+
+DECLARE @TBL_PLAN TABLE
+(
+	AE				VARCHAR(65)
+	, OHS_ID		VARCHAR(25)
+	, OHS_NAME		VARCHAR(50)
+	, BLOCKED		INT
+	, PERIOD		INT
+	, PLN_HUB_HOME	DEC(5,2)
+	, PLN_HUB_AWAY	DEC(5,2)
+	, PLN_ROUTED	DEC(5,2)
+	, PLN_RAIL		DEC(5,2)
+)
+
+DECLARE @TBL_WO_No TABLE
+(
+	WE					DATETIME
+	, DATE				DATETIME
+	, YR				INT
+	, AE				VARCHAR(65)
+	, OHS_ID			VARCHAR(25)
+	, REGION_TYPE		VARCHAR(20)
+	, WO_No				VARCHAR(20)
+	, PROD_Days_plan	DEC(5,1)
+)
+
+DECLARE @TBL_ACTUAL TABLE
+(
+	AE				NVARCHAR(800)
+	, OHS_ID		VARCHAR(25)
+	, OHS_NAME		VARCHAR(50)
+	, BLOCKED		INT
+	, PERIOD		INT
+	, YR			INT
+	, WE			DATETIME
+	, ACT_HUB_HOME	DEC(5,2)
+	, ACT_HUB_AWAY	DEC(5,2)
+	, ACT_ROUTED	DEC(5,2)
+	, ACT_RAIL		DEC(5,2)
+)
+
+INSERT INTO @TBL_TEMP
+	SELECT	HUB.AE
+			, RES.No_ AS OHS_ID
+			, RES.Name AS OHS_NAME
+			, CASE WHEN RES.Blocked = 1 THEN 1 ELSE 0 END AS BLOCKED
+			, MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(@PARM_START) AS PERIOD
+			, COALESCE(SUM(GOAL.HS_Home), 0)	AS PLN_HUB_HOME
+			, COALESCE(SUM(GOAL.HS_Away), 0)	AS PLN_HUB_AWAY
+			, COALESCE(SUM(GOAL.Routed), 0)		AS PLN_ROUTED
+			, COALESCE(SUM(GOAL.Rail), 0)		AS PLN_RAIL
+	FROM dbo.[Examinetics$resource] RES
+		LEFT OUTER JOIN dbo.[Examinetics$OHS_Deployment_Goals] GOAL ON GOAL.Tech_no = RES.No_
+																	AND GOAL.Period = MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(@PARM_START)
+		LEFT OUTER JOIN
+			(
+				SELECT	DISTINCT target AS OHS_ID
+						, owner AS AE
+				FROM dbo.Examinetics$region_rule RR
+					INNER JOIN dbo.[Examinetics$region_mgmt] RM ON RM.region_no = RR.region_no
+					INNER JOIN dbo.[Examinetics$Resource] RES ON RES.No_ = RR.target
+				WHERE RR.type = 'PERSON'
+					AND RM.type IN ('HUB_HOME', 'HUB_AWAY')
+					AND (DATE_STOP >= @PARM_STOP OR DATE_STOP = '1/1/1753')
+			) HUB ON HUB.OHS_ID = RES.No_
+	GROUP BY HUB.AE
+			, RES.No_
+			, RES.Name
+			, RES.Blocked
+	HAVING COALESCE(SUM(GOAL.HS_Home), 0) + COALESCE(SUM(GOAL.HS_Away), 0) + COALESCE(SUM(GOAL.Routed), 0) + COALESCE(SUM(GOAL.Rail), 0) > 0
+
+--SELECT * FROM @TBL_TEMP WHERE AE IS NULL
+
+INSERT INTO @TBL_OTHER
+	SELECT	DISTINCT T.AE			  
+			, T.OHS_ID
+			, T.OHS_NAME
+			, T.BLOCKED
+			, MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(@PARM_START) AS PERIOD
+			, Z.PLN_HUB_HOME
+			, Z.PLN_HUB_AWAY
+			, Z.PLN_ROUTED
+			, Z.PLN_RAIL
+			, 0 AS CT
+	FROM
+	(
+		SELECT	DISTINCT WOH.[Account Administrator] AS AE
+				, RSE.No_ AS OHS_ID
+				, RES.Name AS OHS_NAME
+				, CASE WHEN RES.Blocked = 1 THEN 1 ELSE 0 END AS BLOCKED
+				, REG.type AS REGION_TYPE
+				, ROW_NUMBER() OVER (PARTITION BY RSE.No_, RSE.DATE ORDER BY RSE.DATE DESC) AS ROWNO
+		FROM dbo.[Examinetics$Work Order Header] WOH
+			INNER JOIN dbo.[Examinetics$Resource Schedule Entry] RSE ON RSE.[Work Order No_] = WOH.No_
+			INNER JOIN dbo.[Examinetics$resource] RES ON RES.No_ = RSE.No_
+			LEFT OUTER JOIN dbo.Examinetics$region_mgmt REG ON REG.region_no = WOH.region_no
+		WHERE RSE.Date BETWEEN @PARM_START AND @PARM_STOP
+			AND (WOH.service_type = 'AUDIO')
+			AND (WOH.Status NOT IN ('OPEN', 'LOST'))
+			AND WOH.[Account Administrator] <> 'MTROIANO' 
+			AND RSE.Type = 1
+			AND RSE.No_ <> ''
+			AND RSE.Purpose = 'SHIFT'
+	) T
+	INNER JOIN @TBL_TEMP Z ON Z.OHS_ID = T.OHS_ID
+						AND Z.AE IS NULL
+	WHERE ROWNO = 1
+ORDER BY OHS_ID
+
+UPDATE T
+SET CT = T1.CT
+FROM @TBL_OTHER T
+	INNER JOIN
+		(
+			SELECT	OHS_ID
+					, COUNT(OHS_ID) AS CT
+			FROM @TBL_OTHER
+			GROUP BY OHS_ID
+		) T1 ON T1.OHS_ID = T.OHS_ID
+
+UPDATE @TBL_OTHER
+SET PLN_HUB_HOME = PLN_HUB_HOME / CT
+	, PLN_HUB_AWAY = PLN_HUB_AWAY / CT
+	, PLN_ROUTED = PLN_ROUTED / CT
+	, PLN_RAIL = PLN_RAIL / CT
+
+--SELECT * FROM @TBL_OTHER
+
+DELETE
+FROM @TBL_TEMP
+WHERE OHS_ID IN (SELECT OHS_ID FROM @TBL_OTHER)
+
+INSERT INTO @TBL_TEMP
+	SELECT AE				
+		   , OHS_ID		
+		   , OHS_NAME		
+		   , BLOCKED		
+		   , PERIOD		
+		   , PLN_HUB_HOME	
+		   , PLN_HUB_AWAY	
+		   , PLN_ROUTED	
+		   , PLN_RAIL
+	FROM @TBL_OTHER
+
+--SELECT * FROM @TBL_TEMP WHERE AE IS NULL
+
+INSERT INTO @TBL_PLAN
+	SELECT	AE
+			, OHS_ID		
+			, OHS_NAME		
+			, BLOCKED		
+			, PERIOD
+			, COALESCE(SUM(PLN_HUB_HOME), 0)	AS PLN_HUB_HOME
+			, COALESCE(SUM(PLN_HUB_AWAY), 0)	AS PLN_HUB_AWAY
+			, COALESCE(SUM(PLN_ROUTED), 0)		AS PLN_ROUTED
+			, COALESCE(SUM(PLN_RAIL), 0)		AS PLN_RAIL
+	FROM @TBL_TEMP
+	GROUP BY AE
+			, OHS_ID		
+			, OHS_NAME		
+			, BLOCKED		
+			, PERIOD
+
+--SELECT * FROM @TBL_PLAN
+
+INSERT INTO @TBL_WO_No		  	
+	SELECT	WE
+			, DATE
+			, YR
+			, AE
+			, OHS_ID
+			, REGION_TYPE
+			, WO_No
+			, SUM(T.PROD_Days_plan) AS PROD_Days_plan
+	FROM
+	(
+		SELECT	DISTINCT DATEADD (D, -1 * DatePart (DW, WOH.[Service Start Date]) + 7, WOH.[Service Start Date]) AS WE
+				, RSE.Date
+				, Year(RSE.Date) AS YR
+				, WOH.[Account Administrator] AS AE
+				, RSE.No_ AS OHS_ID
+				, REG.type AS REGION_TYPE
+				, WOH.No_ AS WO_No
+				, MIS_Reports.dbo.uf_NAV_RSE_ShiftSize(RSE.Duration, RSE.[Work Order No_], 0) AS PROD_Days_plan
+		FROM EXAM_PROD.dbo.[Examinetics$Work Order Header] WOH
+			INNER JOIN EXAM_PROD.dbo.[Examinetics$Resource Schedule Entry] RSE ON RSE.[Work Order No_] = WOH.No_
+			LEFT OUTER JOIN EXAM_PROD.dbo.Examinetics$region_mgmt REG ON REG.region_no = WOH.region_no
+		WHERE RSE.Date BETWEEN @PARM_START AND @PARM_STOP
+			AND WOH.service_type IN ('AUDIO')
+			AND (WOH.Status NOT IN ('OPEN', 'LOST', 'CANCELLED'))
+			AND WOH.[Account Administrator] <> 'MTROIANO' 
+			AND RSE.Type = 1
+			AND RSE.No_ <> ''
+			AND RSE.Purpose = 'SHIFT'
+	) T
+	GROUP BY WE
+			, DATE
+			, YR
+			, AE
+			, OHS_ID
+			, REGION_TYPE
+			, WO_No
+
+--SELECT * FROM @TBL_WO_No WHERE OHS_ID = '100012' AND WE = '9/28/2013'
+
+INSERT INTO @TBL_ACTUAL
+	SELECT	T.AE
+			, T.OHS_ID
+			, T.OHS_NAME
+			, T.Blocked
+			, T.PERIOD	
+			, T.YR		
+			, T.WE
+			, SUM(T.ACT_HUB_HOME)	AS ACT_HUB_HOME
+			, SUM(T.ACT_HUB_AWAY)	AS ACT_HUB_AWAY
+			, SUM(T.ACT_ROUTED)		AS ACT_ROUTED
+			, SUM(T.ACT_RAIL)		AS ACT_RAIL
+	FROM
+	(
+		SELECT	W.AE
+				, W.OHS_ID
+				, R.Name AS OHS_NAME
+				, R.Blocked
+				, MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(W.DATE) AS PERIOD
+				, W.YR		
+				, W.WE
+				, W.DATE
+				, CASE WHEN W.REGION_TYPE = 'HUB_HOME'	THEN COALESCE(W.PROD_Days_plan, 0)	ELSE 0 END AS ACT_HUB_HOME
+				, CASE WHEN W.REGION_TYPE = 'HUB_AWAY'	THEN COALESCE(W.PROD_Days_plan, 0)	ELSE 0 END AS ACT_HUB_AWAY
+				, CASE WHEN W.REGION_TYPE = 'ROUTED'	THEN COALESCE(W.PROD_Days_plan, 0)	ELSE 0 END AS ACT_ROUTED
+				, CASE WHEN W.REGION_TYPE = 'SPECIAL'	THEN COALESCE(W.PROD_Days_plan, 0)	ELSE 0 END AS ACT_RAIL
+		FROM @TBL_WO_No W
+			INNER JOIN dbo.Examinetics$Resource R ON R.No_ = W.OHS_ID
+	) T
+	GROUP BY T.AE
+			, T.OHS_ID
+			, T.OHS_NAME
+			, T.Blocked
+			, T.PERIOD	
+			, T.YR		
+			, T.WE
+
+--select * from @TBL_ACTUAL WHERE OHS_ID = '100446' ORDER BY OHS_NAME, WE
+
+SELECT	FLOOR((AE_NAME_RANK * 8)/ @PARM_PAGE) AS PageNo
+		, P.*
+FROM
+(
+	SELECT	DENSE_RANK() OVER (PARTITION BY PERIOD ORDER BY AE) AS AE_NAME_RANK
+			, ROW_NUMBER() OVER (PARTITION BY AE ORDER BY WE) + 2 AS TOTAL
+			, OHS_ID
+			, OHS_NAME
+			, Blocked
+			, PERIOD
+			, WE
+			, PLN_ACT
+			, AE
+			, HUB_HOME	
+			, HUB_AWAY	
+			, ROUTED	
+			, RAIL
+	FROM
+	(
+		SELECT 	OHS_ID
+				, OHS_NAME
+				, Blocked
+				, PERIOD
+				, '1/1/1900' AS WE
+				, 'Plan' AS PLN_ACT
+				, AE
+				, PLN_HUB_HOME	AS HUB_HOME
+				, PLN_HUB_AWAY	AS HUB_AWAY
+				, PLN_ROUTED	AS ROUTED
+				, PLN_RAIL		AS RAIL
+		FROM @TBL_PLAN
+
+		UNION ALL
+		SELECT	OHS_ID
+				, OHS_NAME
+				, Blocked
+				, PERIOD
+				, WE
+				, 'Actual' AS PLN_ACT
+				, AE
+				, ACT_HUB_HOME	AS HUB_HOME
+				, ACT_HUB_AWAY	AS HUB_AWAY
+				, ACT_ROUTED	AS ROUTED
+				, ACT_RAIL		AS RAIL
+		FROM @TBL_ACTUAL
+	) T
+--	WHERE (HUB_HOME + HUB_AWAY	+ ROUTED + RAIL) > 0
+--		AND OHS_ID = @PARM_INTERNALID
+) P
+ORDER BY AE, WE
+

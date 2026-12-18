@@ -1,0 +1,1182 @@
+DECLARE @PARM_PERIOD	VARCHAR(31)
+DECLARE @PARM_WE		DATETIME
+DECLARE @PARM_PLAN		VARCHAR(20)
+DECLARE @PARM_GROUP		VARCHAR(20)
+
+SET @PARM_PERIOD = 'PERIOD 2 2015'
+--SET @PARM_WE	= '10/26/2014'
+SET @PARM_PLAN	= '2015_PLAN'
+SET @PARM_GROUP	= 'AE'
+--SET @PARM_GROUP	= 'TECH'
+
+/*
+DECLARE @PARM_START	DATETIME
+DECLARE @PARM_STOP	DATETIME
+
+IF @PARM_WE IS NOT NULL
+BEGIN
+	SET @PARM_START = @PARM_WE
+	SET @PARM_STOP	= DATEADD(d, 6, @PARM_WE)
+
+END
+ELSE
+BEGIN
+	SET @PARM_START = (SELECT period_start FROM MIS_Reports.dbo.uv_NAV_AccountingPeriods WHERE period_name = @PARM_PERIOD)
+	SET @PARM_STOP	= (SELECT period_stop FROM MIS_Reports.dbo.uv_NAV_AccountingPeriods WHERE period_name = @PARM_PERIOD)
+END
+
+
+--------------------------------------------------------------------------------------------------------------------------
+-- EXAM_PROD
+--------------------------------------------------------------------------------------------------------------------------
+DECLARE @TBL_START TABLE
+(
+	PLAN_ACT		VARCHAR(20)
+	, OHS_ID		VARCHAR(25)
+	, OHS_NAME		VARCHAR(50)
+	, BLOCKED		INT
+	, YR			INT
+	, PERIOD		INT
+	, WE			DATETIME
+	, PLN_HOLIDAY	DEC(5,2)
+	, PLN_PTO		DEC(5,2)
+	, PLN_ROTATION	DEC(5,2)
+	, PLN_TRAINING	DEC(5,2)
+	, PLN_MUBD		DEC(5,2)
+	, PLN_CAP_DAYS	DEC(5,2)
+	, ACT_HOLIDAY	DEC(5,2)
+	, ACT_PTO		DEC(5,2)
+	, ACT_ROTATION	DEC(5,2)
+	, ACT_TRAINING	DEC(5,2)
+	, ACT_MUBD		DEC(5,2)
+	, ACT_CAP_DAYS	DEC(5,2)
+)
+
+DECLARE @TBL_BUDGET TABLE
+(
+	PLAN_ACT		VARCHAR(20)
+	, OHS_ID		VARCHAR(20)
+	, OHS_NAME		VARCHAR(50)
+	, PERIOD		INT
+	, WE			DATETIME
+	, GL_HUB_HOME	DEC(5,2)
+	, GL_HUB_AWAY	DEC(5,2)
+	, GL_ROUTED		DEC(5,2)
+	, GL_RAIL		DEC(5,2)
+)
+
+DECLARE @TBL_PLAN TABLE
+(
+	PLAN_ACT		VARCHAR(20)
+	, OHS_ID		VARCHAR(20)
+	, OHS_NAME		VARCHAR(50)
+	, PERIOD		INT
+	, WE			DATETIME
+	, PLN_HUB_HOME	DEC(5,2)
+	, PLN_HUB_AWAY	DEC(5,2)
+	, PLN_ROUTED	DEC(5,2)
+	, PLN_RAIL		DEC(5,2)
+	, PLN_HOLIDAY	DEC(5,2)
+	, PLN_PTO		DEC(5,2)
+	, PLN_ROTATION	DEC(5,2)
+	, PLN_TRAINING	DEC(5,2)
+	, PLN_MUBD		DEC(5,2)
+)
+
+DECLARE @TBL_TEMP TABLE
+(
+	OHS_ID			VARCHAR(20)
+	, BLOCKED		INT
+	, PERIOD		INT
+	, WE			DATETIME
+	, AE			VARCHAR(65)
+	, ACT_HUB_HOME	DEC(5,2)
+	, ACT_HUB_AWAY	DEC(5,2)
+	, ACT_ROUTED	DEC(5,2)
+	, ACT_RAIL		DEC(5,2)
+	, ACT_NA		DEC(5,2)
+	, ACT_BACKLOG	DEC(5,2)
+	, Customer_Name	VARCHAR(30)
+)
+
+DECLARE @TBL_ACTUAL TABLE
+(
+	OHS_ID			VARCHAR(20)
+	, BLOCKED		INT
+	, PERIOD		INT
+	, WE			DATETIME
+	, AE_LIST		VARCHAR(8000)
+	, ACT_HUB_HOME	DEC(5,2)
+	, ACT_HUB_AWAY	DEC(5,2)
+	, ACT_ROUTED	DEC(5,2)
+	, ACT_RAIL		DEC(5,2)
+	, ACT_NA		DEC(5,2)
+	, ACT_BACKLOG	DEC(5,2)
+	, AE_CT			INT
+	, CUSTOMER_LIST	VARCHAR(8000)
+)
+
+DECLARE @TBL_BLACKLOG TABLE
+(
+	OHS_ID			VARCHAR(20)
+	, PERIOD		INT
+	, BACKLOG_DAYS	DEC(5,2)
+)
+
+;WITH WE_CTE
+AS
+(
+	SELECT	CONVERT(DATETIME, @PARM_START) AS WE
+			, 5 AS CAP_DAYS
+
+	UNION ALL
+	SELECT	CONVERT(DATETIME, DATEADD(d, 7, WE)) AS WE
+			, 5 AS CAP_DAYS
+    FROM WE_CTE
+    WHERE WE < DATEADD(ww, -1, @PARM_STOP)
+) 
+
+INSERT INTO @TBL_START
+	SELECT	'Actual' AS PLAN_ACT
+			, R.OHS_ID
+			, R.OHS_NAME
+			, R.Blocked
+			, R.YR
+			, R.PERIOD
+			, R.WE
+			, COALESCE(SUM(T.PLN_HOLIDAY), 0)							AS PLN_HOLIDAY
+			, COALESCE(SUM(T.PLN_HOLIDAY + T.PLN_PTO + T.PLN_LOA), 0)	AS PLN_PTO
+			, COALESCE(SUM(T.PLN_ROTATION), 0)							AS PLN_ROTATION
+			, COALESCE(SUM(T.PLN_TRAINING), 0)							AS PLN_TRAINING
+			, COALESCE(SUM(T.PLN_MUBD), 0)								AS PLN_MUBD
+			, CASE	WHEN R.CAP_DAYS - COALESCE(SUM(T.PLN_HOLIDAY + T.PLN_PTO + T.PLN_LOA + T.PLN_ROTATION + T.PLN_TRAINING + T.PLN_MUBD), 0) < 0 THEN 0
+					ELSE R.CAP_DAYS - COALESCE(SUM(T.PLN_HOLIDAY + T.PLN_PTO + T.PLN_LOA + T.PLN_ROTATION + T.PLN_TRAINING + T.PLN_MUBD), 0) END AS PLN_CAP_DAYS
+			, COALESCE(SUM(T.ACT_HOLIDAY), 0)							AS ACT_HOLIDAY
+			, COALESCE(SUM(T.ACT_HOLIDAY + T.ACT_PTO + T.ACT_LOA ), 0)	AS ACT_PTO
+			, COALESCE(SUM(T.ACT_ROTATION), 0)							AS ACT_ROTATION
+			, COALESCE(SUM(T.ACT_TRAINING), 0)							AS ACT_TRAINING
+			, COALESCE(SUM(T.ACT_MUBD), 0)								AS ACT_MUBD
+			, CASE	WHEN R.CAP_DAYS - COALESCE(SUM(T.ACT_HOLIDAY + T.ACT_PTO + T.ACT_LOA + T.ACT_ROTATION + T.ACT_TRAINING + T.ACT_MUBD), 0) < 0 THEN 0
+					ELSE R.CAP_DAYS - COALESCE(SUM(T.ACT_HOLIDAY + T.ACT_PTO + T.ACT_LOA + T.ACT_ROTATION + T.ACT_TRAINING + T.ACT_MUBD), 0) END AS ACT_CAP_DAYS
+	FROM
+	(
+		SELECT	RES.No_ AS OHS_ID
+				, RES.Blocked
+				, RES.Name AS OHS_NAME
+				, MIS_Reports.dbo.uf_NAV_AccountingPeriodYear(T.WE) AS YR
+				, MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(T.WE) AS PERIOD
+				, T.WE
+				, T.CAP_DAYS
+		FROM dbo.[Examinetics$resource] RES
+			CROSS JOIN
+				(
+					SELECT *
+					FROM WE_CTE
+					WHERE (WE = @PARM_WE OR @PARM_WE IS NULL)
+				) T
+		WHERE RES.Blocked = 0
+	) R
+		LEFT OUTER JOIN 
+			(
+				SELECT RSE.Res_no AS OHS_ID
+					, CONVERT(DATE, DATEADD(d, - DATEPART(dw, RSE.Date) + 1, RSE.Date)) AS WE
+					, RSE.Date
+					, CASE WHEN RSE.Purpose IN ('HOLIDAY') THEN 1 ELSE 0 END PLN_HOLIDAY
+					, CASE	WHEN RSE.Purpose IN ('PTO', 'UNSCHED_PTO', 'PROD_OFF_PTO', 'BEREAVEMENT', 'JURY', 'UTO')	THEN
+							CASE WHEN RSE.Duration_Plan >= 8 THEN 1 ELSE ROUND(RSE.Duration_Plan / 8, 2) END 
+							ELSE 0 END AS PLN_PTO
+					, CASE	WHEN RSE.Purpose IN ('LOA') THEN 1 ELSE 0 END PLN_LOA
+					, CASE	WHEN RSE.Purpose IN ('TRAINING') THEN 
+							CASE WHEN RSE.Duration_Plan >= 8 THEN 1 ELSE ROUND(RSE.Duration_Plan / 8, 2) END ELSE 0 END	AS PLN_TRAINING
+					, CASE	WHEN RSE.Purpose IN ('ROTATION')	THEN 1 ELSE 0 END AS PLN_ROTATION
+					, CASE	WHEN RSE.Purpose IN ('MAINTENANCE') THEN
+							CASE WHEN  RSE.duration_plan >= 8 THEN 1 ELSE ROUND(RSE.Duration_Plan / 8, 2) END 
+							ELSE 0 END AS PLN_MUBD 
+
+					, CASE WHEN RSE.Purpose IN ('HOLIDAY') THEN 1 ELSE 0 END ACT_HOLIDAY
+					, CASE	WHEN RSE.Purpose IN ('PTO', 'UNSCHED_PTO', 'PROD_OFF_PTO', 'BEREAVEMENT', 'JURY', 'UTO')	THEN
+							CASE WHEN RSE.Duration_Actual >= 8 THEN 1 ELSE ROUND(RSE.Duration_Actual / 8, 2) END 
+							ELSE 0 END AS ACT_PTO
+					, CASE	WHEN RSE.Purpose IN ('LOA') THEN 1 ELSE 0 END ACT_LOA
+					, CASE	WHEN RSE.Purpose IN ('TRAINING') THEN 
+							CASE WHEN RSE.Duration_Plan >= 8 THEN 1 ELSE ROUND(RSE.Duration_Plan / 8, 2) END ELSE 0 END	AS ACT_TRAINING
+					, CASE WHEN RSE.Purpose IN ('ROTATION') THEN 1 ELSE 0 END AS ACT_ROTATION
+					, CASE	WHEN RSE.Purpose IN ('MAINTENANCE') THEN
+							CASE WHEN  RSE.Duration_Actual >= 8 THEN 1 ELSE ROUND(RSE.Duration_Actual / 8, 2) END 
+							ELSE 0 END AS ACT_MUBD 
+				FROM dbo.uv_SQL_RSE_SplitShifts RSE
+				WHERE RSE.DATE BETWEEN @PARM_START AND @PARM_STOP
+					AND (CONVERT(DATE, DATEADD(d, - DATEPART(dw, RSE.Date) + 1, RSE.Date)) = @PARM_WE OR @PARM_WE IS NULL)
+					AND RSE.PURPOSE IN ('HOLIDAY', 'PTO', 'UNSCHED_PTO', 'PROD_OFF_PTO', 'BEREAVEMENT', 'JURY', 'LOA', 'TRAINING', 'ROTATION', 'MAINTENANCE', 'UTO')
+			) T ON T.OHS_ID = R.OHS_ID
+				AND T.WE = R.WE
+	GROUP BY R.OHS_ID
+			, R.OHS_NAME
+			, R.Blocked
+			, R.YR
+			, R.PERIOD
+			, R.WE
+			, R.CAP_DAYS
+
+--SELECT * FROM @TBL_START where ohs_id = '100863'
+
+INSERT INTO @TBL_BUDGET
+	SELECT	'Budget'			AS PLAN_ACT		
+			, '999999'			AS OHS_ID		
+			, 'Examinetics'		AS OHS_NAME
+			, MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(B.month_date) AS PERIOD		
+			, '1/1/1900' AS WE			
+			, B.budg_audio_HH		AS GL_HUB_HOME	
+			, B.budg_audio_HA		AS GL_HUB_AWAY	
+			, B.budg_audio_Routed AS GL_ROUTED	
+			, B.budg_audio_Rail	AS GL_RAIL
+	FROM dbo.[Examinetics$EXM_Budget_NEW] B
+		INNER JOIN MIS_Reports.dbo.uv_NAV_AccountingPeriods A ON A.period_start = B.month_date
+	WHERE period_name = @PARM_PERIOD
+		AND entry_type = 'PLAN'
+		AND plan_type = @PARM_PLAN
+
+--SELECT * FROM @TBL_BUDGET
+
+INSERT INTO @TBL_PLAN
+	SELECT	'Plan'							AS PLAN_ACT
+			, GOAL.tech_no					AS OHS_ID
+			, RES.Name						AS OHS_NAME
+			, GOAL.Period					AS PERIOD
+			, '1/1/1900'					AS WE
+			, COALESCE(GOAL.HS_Home, 0)		AS PLN_HUB_HOME
+			, COALESCE(GOAL.HS_Away, 0)		AS PLN_HUB_AWAY
+			, COALESCE(GOAL.Routed, 0)		AS PLN_ROUTED
+			, COALESCE(GOAL.Rail, 0)		AS PLN_RAIL
+			, COALESCE(R.PLN_HOLIDAY, 0)	AS PLN_HOLIDAY
+			, COALESCE(R.PLN_PTO, 0)		AS PLN_PTO
+			, COALESCE(R.PLN_ROTATION, 0)	AS PLN_ROTATION
+			, COALESCE(R.PLN_TRAINING, 0)	AS PLN_TRAINING
+			, COALESCE(R.PLN_MUBD, 0)		AS PLN_MUBD
+	FROM dbo.[Examinetics$OHS_Deployment_Goals] GOAL
+		INNER JOIN dbo.[Examinetics$resource] RES ON RES.No_ = GOAL.tech_no
+												AND RES.Blocked = 0
+		LEFT OUTER JOIN
+			(
+				SELECT	OHS_ID
+						, OHS_NAME
+						, YR
+						, PERIOD
+						, COALESCE(SUM(PLN_HOLIDAY), 0)		AS PLN_HOLIDAY
+						, COALESCE(SUM(PLN_PTO), 0)			AS PLN_PTO
+						, COALESCE(SUM(PLN_ROTATION), 0)	AS PLN_ROTATION
+						, COALESCE(SUM(PLN_TRAINING), 0)	AS PLN_TRAINING
+						, COALESCE(SUM(PLN_MUBD), 0)		AS PLN_MUBD
+				FROM @TBL_START
+				GROUP BY OHS_ID
+						, OHS_NAME
+						, YR
+						, PERIOD
+			) R ON R.OHS_ID = GOAL.Tech_no
+				AND R.YR = GOAL.[Year]
+				AND R.PERIOD = GOAL.Period
+	WHERE GOAL.[Year] = MIS_Reports.dbo.uf_NAV_AccountingPeriodYear(@PARM_START)
+		AND GOAL.Period = MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(@PARM_START)
+
+ --SELECT * FROM @TBL_PLAN WHERE OHS_ID = '100863'
+
+INSERT INTO @TBL_TEMP
+	SELECT	OHS_ID
+			, Blocked
+			, PERIOD
+			, WE
+			, AE
+			, CASE WHEN REGION_TYPE = 'HUB_HOME'	THEN SUM(ACT_SHIFT) ELSE 0 END AS ACT_HUB_HOME
+			, CASE WHEN REGION_TYPE = 'HUB_AWAY'	THEN SUM(ACT_SHIFT) ELSE 0 END AS ACT_HUB_AWAY
+			, CASE WHEN REGION_TYPE = 'ROUTED'		THEN SUM(ACT_SHIFT) ELSE 0 END AS ACT_ROUTED
+			, CASE WHEN REGION_TYPE = 'SPECIAL'		THEN SUM(ACT_SHIFT) ELSE 0 END AS ACT_RAIL
+			, CASE WHEN REGION_TYPE IS NULL			THEN SUM(ACT_SHIFT) ELSE 0 END AS ACT_NA
+			, CASE WHEN REGION_TYPE = 'BACKLOG'		THEN SUM(ACT_SHIFT) ELSE 0 END AS ACT_BACKLOG
+			, Customer_Name
+	FROM 
+	(
+		SELECT	RSE.Res_no	AS OHS_ID
+				, R.Blocked
+				, REG.type AS REGION_TYPE
+				, WOH.[Account Administrator] AS AE
+				, MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(RSE.Date) AS PERIOD
+				, CONVERT(DATE, DATEADD(d, - DATEPART(dw, RSE.Date) + 1, RSE.Date)) AS WE
+				, RSE.WO_no
+				, RSE.Date
+				, MIS_Reports.dbo.uf_NAV_RSE_ShiftSize(SUM(RSE.duration_plan), RSE.WO_no, 0) AS ACT_SHIFT
+				, WOH.[Customer Name] AS Customer_Name
+		FROM dbo.uv_SQL_RSE_SplitShifts RSE
+			INNER JOIN dbo.[Examinetics$Resource] R ON R.No_ = RSE.Res_no
+			INNER JOIN dbo.[Examinetics$Work Order Header] WOH ON WOH.No_ = RSE.WO_no
+			INNER JOIN dbo.uv_WO_Status S ON S.WO_No = WOH.No_
+			LEFT OUTER JOIN dbo.Examinetics$region_mgmt REG ON REG.region_no = WOH.region_no
+		WHERE RSE.Date BETWEEN @PARM_START AND @PARM_STOP
+			AND (CONVERT(DATE, DATEADD(d, - DATEPART(dw, RSE.Date) + 1, RSE.Date)) = @PARM_WE OR @PARM_WE IS NULL)
+			AND WOH.service_type = 'AUDIO'
+			AND S.WO_Status NOT IN ('OPEN', 'LOST', 'CANCELLED') --, 'CLOSED')
+			AND RSE.Type = 1
+			AND RSE.Res_no <> ''
+			AND RSE.Purpose = 'SHIFT'
+		GROUP BY RSE.Res_no
+				, R.Blocked
+				, REG.type
+				, WOH.[Account Administrator]
+				, MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(RSE.Date)
+				, CONVERT(DATE, DATEADD(d, - DATEPART(dw, RSE.Date) + 1, RSE.Date))
+				, RSE.Date
+				, RSE.WO_no
+				, WOH.[Customer Name]
+	) T 
+	WHERE AE NOT IN ('SHANA.BECK', 'JENSLEY','MTROIANO')
+	GROUP BY OHS_ID
+			, Blocked
+			, PERIOD
+			, WE
+			, AE
+			, REGION_TYPE
+			, Customer_Name
+
+ --select * from @TBL_TEMP WHERE OHS_ID = '100863'
+
+INSERT INTO @TBL_BLACKLOG
+	SELECT	RR.target AS OHS_ID
+			, MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(WOH.[Service Start Date]) AS PERIOD
+			, SUM(MIS_Reports.dbo.uf_NAV_WOL_TotalOHSReq_Actual(WOH.No_)) AS BACKLOG_DAYS
+	FROM dbo.[Examinetics$Work Order Header] WOH
+		INNER JOIN dbo.uv_WO_Status S ON S.WO_No = WOH.No_
+		LEFT OUTER JOIN	dbo.Examinetics$region_mgmt REG ON REG.region_no = WOH.region_no
+													AND (REG.date_stop = '1/1/1753' OR REG.date_stop >= CONVERT(DATE, GETDATE()))
+		LEFT OUTER JOIN dbo.Examinetics$region_rule RR ON RR.region_no = REG.region_no
+													AND RR.type = 'PERSON'
+													AND RR.target <> ''
+	WHERE WOH.[Service Start Date] BETWEEN @PARM_START AND @PARM_STOP
+		AND WOH.service_type = 'AUDIO'
+		AND S.WO_Status IN ('OPEN')
+		AND RR.target IS NOT NULL
+	GROUP BY RR.target
+			, MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(WOH.[Service Start Date])
+
+IF @PARM_GROUP = 'TECH'
+BEGIN
+	INSERT INTO @TBL_ACTUAL
+		SELECT	T.OHS_ID
+				, T.BLOCKED			
+				, T.PERIOD		
+				, T.WE			
+				, R.AE_LIST
+				, COALESCE(SUM(T.ACT_HUB_HOME), 0)	AS ACT_HUB_HOME		
+				, COALESCE(SUM(T.ACT_HUB_AWAY), 0)	AS ACT_HUB_AWAY		
+				, COALESCE(SUM(T.ACT_ROUTED) , 0)	AS ACT_ROUTED	
+				, COALESCE(SUM(T.ACT_RAIL)	 , 0)	AS ACT_RAIL
+				, COALESCE(SUM(T.ACT_NA)	 , 0)	AS ACT_NA
+				, COALESCE(SUM(T.ACT_BACKLOG), 0)	AS ACT_BACKLOG
+				, 1									AS AE_CT
+				, C.CUSTOMER_LIST
+		FROM @TBL_TEMP T
+			INNER JOIN
+				(
+					SELECT	DISTINCT T.OHS_ID
+							, T.WE
+							, STUFF(
+									(	SELECT DISTINCT ', ' + AE
+										FROM @TBL_TEMP 
+										WHERE OHS_ID = T.OHS_ID 
+											AND WE = T.WE
+										FOR XML PATH('')),1,1,''
+									) AS AE_LIST
+					FROM @TBL_TEMP T
+				) R ON R.OHS_ID = T.OHS_ID
+					AND R.WE = T.WE
+			INNER JOIN
+				(
+					SELECT	DISTINCT T.OHS_ID
+							, T.WE
+							, STUFF(
+									(	SELECT DISTINCT ', ' + Customer_Name
+										FROM @TBL_TEMP 
+										WHERE OHS_ID = T.OHS_ID 
+											AND WE = T.WE
+											AND Customer_Name <> ''
+										FOR XML PATH('')),1,1,''
+									) AS CUSTOMER_LIST
+					FROM @TBL_TEMP T
+				) C ON C.OHS_ID = T.OHS_ID
+					AND C.WE = T.WE
+		GROUP BY T.OHS_ID			
+				, T.BLOCKED			
+				, T.PERIOD		
+				, T.WE
+				, R.AE_LIST
+				, C.CUSTOMER_LIST
+END
+ELSE
+IF @PARM_GROUP = 'AE'
+BEGIN
+	INSERT INTO @TBL_ACTUAL
+		SELECT	T.OHS_ID			
+				, T.BLOCKED			
+				, T.PERIOD		
+				, T.WE			
+				, T.AE AS AE_LIST
+				, COALESCE(SUM(T.ACT_HUB_HOME), 0)	AS ACT_HUB_HOME		
+				, COALESCE(SUM(T.ACT_HUB_AWAY), 0)	AS ACT_HUB_AWAY		
+				, COALESCE(SUM(T.ACT_ROUTED) , 0)	AS ACT_ROUTED	
+				, COALESCE(SUM(T.ACT_RAIL)	 , 0)	AS ACT_RAIL
+				, COALESCE(SUM(T.ACT_NA)	 , 0)	AS ACT_NA
+				, COALESCE(SUM(T.ACT_BACKLOG), 0)	AS ACT_BACKLOG
+				, CT.AE_CT							AS AE_CT
+				, C.CUSTOMER_LIST
+		FROM @TBL_TEMP T
+			INNER JOIN
+				(
+					SELECT	DISTINCT T.OHS_ID
+							, T.AE
+							, T.WE
+							, STUFF(
+									(	SELECT DISTINCT ', ' + Customer_Name
+										FROM @TBL_TEMP 
+										WHERE OHS_ID = T.OHS_ID
+											AND AE = T.AE
+											AND WE = T.WE
+											AND Customer_Name <> ''
+										FOR XML PATH('')),1,1,''
+									) AS CUSTOMER_LIST
+					FROM @TBL_TEMP T
+				) C ON C.OHS_ID = T.OHS_ID
+					AND C.AE = T.AE
+					AND C.WE = T.WE
+			INNER JOIN 
+				(
+					SELECT	OHS_ID
+							, WE
+							, COUNT(DISTINCT AE) AS AE_CT
+					FROM @TBL_TEMP
+					GROUP BY OHS_ID
+							, WE
+				) CT ON CT.OHS_ID = T.OHS_ID
+					AND CT.WE = T.WE
+		GROUP BY T.OHS_ID			
+				, T.BLOCKED			
+				, T.PERIOD		
+				, T.WE
+				, T.AE
+				, CT.AE_CT
+				, C.CUSTOMER_LIST	
+END
+
+-- Update Backlog days to the same days for each week in the @TBL_ACTUAL table
+UPDATE A
+SET A.ACT_BACKLOG = B.BACKLOG_DAYS
+FROM @TBL_ACTUAL A
+	INNER JOIN
+		(
+			SELECT	OHS_ID
+					, PERIOD
+					, BACKLOG_DAYS
+			FROM @TBL_BLACKLOG
+		) B ON B.OHS_ID = A.OHS_ID
+			AND B.PERIOD = A.PERIOD
+
+--SELECT * FROM @TBL_ACTUAL WHERE OHS_ID = '100863'
+
+
+	SELECT	PLAN_ACT		
+			, OHS_ID		
+			, OHS_NAME
+			, BLOCKED		
+			, PERIOD		
+			, WE			
+			, HUB_HOME	
+			, HUB_AWAY	
+			, ROUTED	
+			, RAIL
+			, NA
+			, BACKLOG	
+			, HOLIDAY	
+			, PTO		
+			, ROTATION	
+			, TRAINING	
+			, MUBD
+			, CAP_DAYS
+			, BILLABLE_DAYS
+			, PCT_EFF
+			, CASE	WHEN PLAN_ACT = 'Plan' THEN 'Gainsboro'
+					WHEN PLAN_ACT = 'Actual' AND PCT_EFF <=.7 AND DATEDIFF(d, GETDATE(), WE) <= 30 THEN 'Red'
+					WHEN PLAN_ACT = 'Actual' AND PCT_EFF <=.7 THEN 'Orange'
+					ELSE 'White' END AS BACKGROUND_COLOR
+			, AE_LIST
+			, CASE WHEN PCT_EFF <=.7 THEN CUSTOMER_LIST END AS CUSTOMER_LIST
+	FROM
+		(
+			SELECT	PLAN_ACT		
+					, OHS_ID		
+					, OHS_NAME		
+					, 0				AS BLOCKED
+					, PERIOD		
+					, WE			
+					, GL_HUB_HOME	AS HUB_HOME	
+					, GL_HUB_AWAY	AS HUB_AWAY	
+					, GL_ROUTED		AS ROUTED	
+					, GL_RAIL		AS RAIL
+					, 0				AS NA
+					, 0				AS BACKLOG	
+					, 0				AS HOLIDAY	
+					, 0				AS PTO		
+					, 0				AS ROTATION	
+					, 0				AS TRAINING	
+					, 0				AS MUBD		
+					, 0				AS CAP_DAYS
+					, 0				AS BILLABLE_DAYS
+					, NULL			AS PCT_EFF
+					, NULL			AS AE_LIST		
+					, NULL			AS CUSTOMER_LIST
+			FROM @TBL_BUDGET
+
+			UNION ALL
+			SELECT	PLAN_ACT		
+					, OHS_ID		
+					, OHS_NAME		
+					, 0				AS BLOCKED
+					, PERIOD		
+					, WE			
+					, PLN_HUB_HOME	AS HUB_HOME		
+					, PLN_HUB_AWAY	AS HUB_AWAY		
+					, PLN_ROUTED	AS ROUTED	
+					, PLN_RAIL		AS RAIL
+					, 0				AS NA
+					, 0				AS BACKLOG	
+					, PLN_HOLIDAY	AS HOLIDAY	
+					, PLN_PTO		AS PTO		
+					, PLN_ROTATION	AS ROTATION		
+					, PLN_TRAINING	AS TRAINING		
+					, PLN_MUBD		AS MUBD
+					, 0				AS CAP_DAYS
+					, 0				AS BILLABLE_DAYS
+					, NULL			AS PCT_EFF
+					, NULL			AS AE_LIST		
+					, NULL			AS CUSTOMER_LIST
+			FROM @TBL_PLAN
+
+			UNION ALL
+			SELECT	'Actual' AS PLAN_ACT		
+					, A.OHS_ID		
+					, COALESCE(S.OHS_NAME, R.Name) AS OHS_NAME
+					, A.BLOCKED
+					, A.PERIOD		
+					, A.WE
+					, COALESCE(A.ACT_HUB_HOME	, 0)					AS HUB_HOME	
+					, COALESCE(A.ACT_HUB_AWAY	, 0)					AS HUB_AWAY	
+					, COALESCE(A.ACT_ROUTED		, 0)					AS ROUTED	
+					, COALESCE(A.ACT_RAIL		, 0)					AS RAIL
+					, COALESCE(A.ACT_NA			, 0)					AS NA
+					, COALESCE(A.ACT_BACKLOG	, 0)					AS BACKLOG
+					, COALESCE(S.ACT_HOLIDAY	, 0)					AS HOLIDAY	
+					, COALESCE(S.ACT_PTO		, 0)					AS PTO		
+					, COALESCE(S.ACT_ROTATION	, 0)					AS ROTATION	
+					, COALESCE(S.ACT_TRAINING	, 0)					AS TRAINING	
+					, COALESCE(S.ACT_MUBD		, 0)					AS MUBD
+					, COALESCE(ROUND(S.ACT_CAP_DAYS / A.AE_CT, 1), 0)	AS CAP_DAYS
+					, COALESCE(A.ACT_HUB_HOME, 0) + COALESCE(A.ACT_HUB_AWAY, 0) + COALESCE(A.ACT_ROUTED, 0) + COALESCE(A.ACT_RAIL, 0) + COALESCE(A.ACT_NA, 0) AS BILLABLE_DAYS
+					, CASE	WHEN COALESCE(S.ACT_CAP_DAYS, 0) = 0 THEN 0 
+							ELSE (COALESCE(A.ACT_HUB_HOME, 0) + COALESCE(A.ACT_HUB_AWAY, 0) + COALESCE(A.ACT_ROUTED, 0) + COALESCE(A.ACT_RAIL, 0) + COALESCE(A.ACT_NA, 0)) /  COALESCE(S.ACT_CAP_DAYS, 0) END AS PCT_EFF
+					, A.AE_LIST
+					, A.CUSTOMER_LIST
+			FROM @TBL_ACTUAL A
+				LEFT OUTER JOIN @TBL_START S ON S.OHS_ID = A.OHS_ID
+											AND S.WE = A.WE
+				LEFT OUTER JOIN dbo.Examinetics$Resource R ON R.No_ = A.OHS_ID
+			WHERE A.AE_LIST IS NOT NULL
+	) R
+	WHERE ((PLAN_ACT = 'Actual' 
+			AND HUB_HOME + HUB_AWAY + ROUTED + RAIL + NA + BACKLOG + HOLIDAY + PTO + ROTATION + TRAINING + MUBD + CAP_DAYS + BILLABLE_DAYS > 0
+			AND CAP_DAYS > 0)
+		OR PLAN_ACT IN ('Budget', 'Plan'))
+		AND OHS_ID = '100863'
+ORDER BY OHS_NAME
+		, WE
+
+*/
+
+----------------------------------------------------------------------------------------------------------------------------------------
+-- AE_Data (v2)
+----------------------------------------------------------------------------------------------------------------------------------------
+DECLARE @PARM_START	DATETIME
+DECLARE @PARM_STOP	DATETIME
+
+IF @PARM_WE IS NOT NULL
+BEGIN
+	SET @PARM_START = @PARM_WE
+	SET @PARM_STOP	= DATEADD(d, 6, @PARM_WE)
+END
+ELSE
+BEGIN
+	SET @PARM_START = (SELECT period_start FROM MIS_Reports.dbo.uv_NAV_AccountingPeriods WHERE period_name = @PARM_PERIOD)
+	SET @PARM_STOP	= (SELECT period_stop FROM MIS_Reports.dbo.uv_NAV_AccountingPeriods WHERE period_name = @PARM_PERIOD)
+END
+DECLARE @TBL_UNITS_PLAN TABLE
+(
+	AE			VARCHAR(65)
+	, PERIOD		INT
+	, UNIT_PLN_Days	DEC(10,2)
+)
+
+INSERT INTO @TBL_UNITS_PLAN 
+	(AE, PERIOD, UNIT_PLN_Days)
+	VALUES
+		('AHEADY', 1,56.75)
+		, ('BPRATT', 1,33)
+		, ('DANIEL.VENDITTI', 1,33)
+		, ('DBATSON', 1,91.25)
+		, ('HWRIGHT', 1,78.25)
+		, ('JENNIFER.PENLAND', 1,55.75)
+		, ('JOSH.MADSEN', 1,62.75)
+		, ('LAURA.MCCAULEY', 1,177.25)
+		, ('PROBERTS', 1,87.75)
+		, ('AHEADY', 2,62.5)
+		, ('BPRATT', 2,79)
+		, ('DANIEL.VENDITTI', 2,89)
+		, ('DBATSON', 2,147.75)
+		, ('HWRIGHT', 2,90.25)
+		, ('JENNIFER.PENLAND', 2,87.5)
+		, ('JOSH.MADSEN', 2,64.5)
+		, ('LAURA.MCCAULEY', 2,183)
+		, ('PROBERTS', 2,100.75)
+		, ('AHEADY', 3,68)
+		, ('BPRATT', 3,107.5)
+		, ('DANIEL.VENDITTI', 3,110.5)
+		, ('DBATSON', 3,143.75)
+		, ('HWRIGHT', 3,91.5)
+		, ('JENNIFER.PENLAND', 3,80)
+		, ('JOSH.MADSEN', 3,63)
+		, ('LAURA.MCCAULEY', 3,245.75)
+		, ('PROBERTS', 3,73.5)
+		, ('AHEADY', 4,0)
+		, ('BPRATT', 4,3.75)
+		, ('DANIEL.VENDITTI', 4,4.25)
+		, ('DBATSON', 4,33.75)
+		, ('HWRIGHT', 4,42.5)
+		, ('JENNIFER.PENLAND', 4,0)
+		, ('JOSH.MADSEN', 4,0)
+		, ('LAURA.MCCAULEY', 4,38)
+		, ('PROBERTS', 4,0)
+		, ('AHEADY', 5,0)
+		, ('BPRATT', 5,0)
+		, ('DANIEL.VENDITTI', 5,0)
+		, ('DBATSON', 5,0)
+		, ('HWRIGHT', 5,0)
+		, ('JENNIFER.PENLAND', 5,0)
+		, ('JOSH.MADSEN', 5,0)
+		, ('LAURA.MCCAULEY', 5,0)
+		, ('PROBERTS', 5,0)
+		, ('AHEADY', 6,0)
+		, ('BPRATT', 6,0)
+		, ('DANIEL.VENDITTI', 6,0)
+		, ('DBATSON', 6,0)
+		, ('HWRIGHT', 6,0)
+		, ('JENNIFER.PENLAND', 6,0)
+		, ('JOSH.MADSEN', 6,0)
+		, ('LAURA.MCCAULEY', 6,0)
+		, ('PROBERTS', 6,0)
+		, ('AHEADY', 7,0)
+		, ('BPRATT', 7,0)
+		, ('DANIEL.VENDITTI', 7,0)
+		, ('DBATSON', 7,0)
+		, ('HWRIGHT', 7,0)
+		, ('JENNIFER.PENLAND', 7,0)
+		, ('JOSH.MADSEN', 7,0)
+		, ('LAURA.MCCAULEY', 7,0)
+		, ('PROBERTS', 7,0)
+		, ('AHEADY', 8,0)
+		, ('BPRATT', 8,0)
+		, ('DANIEL.VENDITTI', 8,0)
+		, ('DBATSON', 8,0)
+		, ('HWRIGHT', 8,0)
+		, ('JENNIFER.PENLAND', 8,0)
+		, ('JOSH.MADSEN', 8,0)
+		, ('LAURA.MCCAULEY', 8,0)
+		, ('PROBERTS', 8,0)
+		, ('AHEADY', 9,0)
+		, ('BPRATT', 9,0)
+		, ('DANIEL.VENDITTI', 9,0)
+		, ('DBATSON', 9,0)
+		, ('HWRIGHT', 9,0)
+		, ('JENNIFER.PENLAND', 9,0)
+		, ('JOSH.MADSEN', 9,0)
+		, ('LAURA.MCCAULEY', 9,0)
+		, ('PROBERTS', 9,0)
+		, ('AHEADY', 10,0)
+		, ('BPRATT', 10,0)
+		, ('DANIEL.VENDITTI', 10,0)
+		, ('DBATSON', 10,0)
+		, ('HWRIGHT', 10,0)
+		, ('JENNIFER.PENLAND', 10,0)
+		, ('JOSH.MADSEN', 10,0)
+		, ('LAURA.MCCAULEY', 10,0)
+		, ('PROBERTS', 10,0)
+		, ('AHEADY', 11,0)
+		, ('BPRATT', 11,0)
+		, ('DANIEL.VENDITTI', 11,0)
+		, ('DBATSON', 11,0)
+		, ('HWRIGHT', 11,0)
+		, ('JENNIFER.PENLAND', 11,0)
+		, ('JOSH.MADSEN', 11,0)
+		, ('LAURA.MCCAULEY', 11,0)
+		, ('PROBERTS', 11,0)
+		, ('AHEADY', 12,0)
+		, ('BPRATT', 12,0)
+		, ('DANIEL.VENDITTI', 12,0)
+		, ('DBATSON', 12,0)
+		, ('HWRIGHT', 12,0)
+		, ('JENNIFER.PENLAND', 12,0)
+		, ('JOSH.MADSEN', 12,0)
+		, ('LAURA.MCCAULEY', 12,0)
+		, ('PROBERTS', 12,0)
+
+
+DECLARE @TBL_START TABLE
+(
+	OHS_ID		VARCHAR(25)
+	, WE		DATETIME
+	, CAP_DAYS	DEC(5,2)
+)
+
+DECLARE @TBL_SQL_RSE TABLE
+(
+	PERIOD				INT
+	, OHS_ID			VARCHAR(25)
+	, AE				VARCHAR(65)
+	, WE				DATETIME
+	, WO_No				VARCHAR(20)
+	, date_booked		DATETIME
+	, WO_Status			VARCHAR(20)
+	, WO_Days			DEC(10,2)
+	, UNIT_Days			DEC(10,2)
+	, BACKLOG_Days		DEC(10,2)
+	, UNIT_BACKLOG_Days	DEC(10,2)
+)
+
+DECLARE @TBL_PLAN TABLE
+(
+	PERIOD			INT
+	, OHS_ID		VARCHAR(20)
+	, PLN_HRS		DEC(38,20)
+	, AE_WE_CT		INT
+	, OHS_PLN_Days	DEC(38,20)
+)
+
+DECLARE @TBL_FINAL TABLE
+(
+	PERIOD						INT
+	, OHS_ID					VARCHAR(20)
+	, AE						VARCHAR(65)
+	, WE						DATETIME
+	, OHS_PLN_Days				DEC(10,2)
+	, TOTAL_WO_Booked			INT
+	, TOTAL_WO_Opened			INT
+	, PREVIOUS_OHS_Days			DEC(10,2)
+	, CURRENT_OHS_Days			DEC(10,2)
+	, PREVIOUS_UNIT_Days		DEC(10,2)
+	, CURRENT_UNIT_Days			DEC(10,2)
+	, DIFF_OHS_DAY				DEC(10,2)
+	, DIFF_UNIT_DAY				DEC(10,2)
+	, TOTAL_OHS_BACKLOG_Days	DEC(10,2)
+	, TOTAL_UNIT_BACKLOG_Days	DEC(10,2)
+	, TOTAL_OHS_Days			DEC(10,2)
+	, TOTAL_UNIT_Days			DEC(10,2)
+	, TOTAL_OHS_CAP_DAYS		DEC(10,2)
+	, TOTAL_UNIT_CAP_DAYS		DEC(10,2)
+)
+
+;WITH WE_CTE
+AS
+(
+	SELECT CONVERT(DATE, @PARM_START) AS WE
+			, 5 AS CAP_DAYS
+    
+	UNION ALL
+	SELECT CONVERT(DATE, DATEADD(d, 7, WE)) AS WE
+			, 5 AS DAYS
+    FROM WE_CTE
+    WHERE WE < DATEADD(ww, -1, @PARM_STOP)
+) 
+
+INSERT INTO @TBL_START
+	SELECT	R.OHS_ID
+			, R.WE
+			, CASE	WHEN R.CAP_DAYS - COALESCE(T.TIME_OFF, 0) < 0 THEN 0
+					ELSE R.CAP_DAYS - COALESCE(T.TIME_OFF, 0) END AS CAP_DAYS
+	FROM
+	(
+		SELECT	RES.No_ AS OHS_ID
+				, T.WE
+				, T.CAP_DAYS
+		FROM dbo.[Examinetics$resource] RES
+			CROSS JOIN
+				(
+					SELECT *
+					FROM WE_CTE
+					WHERE (WE = @PARM_WE OR @PARM_WE IS NULL)
+				) T
+		WHERE RES.Blocked = 0
+	) R
+		LEFT OUTER JOIN 
+			(
+				SELECT	OHS_ID
+						, WE
+						, COALESCE(SUM(HOLIDAY + PTO + LOA + ROTATION + TRAINING + MUBD), 0) AS TIME_OFF 
+				FROM
+				(
+					SELECT RSE.Res_no AS OHS_ID
+						, CONVERT(DATE, DATEADD(d, - DATEPART(dw, RSE.Date) + 1, RSE.Date)) AS WE
+						, RSE.Date
+						, CASE WHEN RSE.Purpose IN ('HOLIDAY') THEN 1 ELSE 0 END HOLIDAY
+						, CASE	WHEN RSE.Purpose IN ('PTO', 'UNSCHED_PTO', 'PROD_OFF_PTO', 'BEREAVEMENT', 'JURY')	THEN
+								CASE WHEN RSE.Duration_Actual >= 8 THEN 1 ELSE ROUND(RSE.Duration_Actual / 8, 2) END 
+								ELSE 0 END AS PTO
+						, CASE	WHEN RSE.Purpose IN ('LOA') THEN 1 ELSE 0 END LOA
+						, CASE	WHEN RSE.Purpose IN ('TRAINING') THEN 
+								CASE WHEN RSE.Duration_Plan >= 8 THEN 1 ELSE ROUND(RSE.Duration_Plan / 8, 2) END ELSE 0 END	AS TRAINING
+						, CASE WHEN RSE.Purpose IN ('ROTATION') THEN 1 ELSE 0 END AS ROTATION
+						, CASE	WHEN RSE.Purpose IN ('MAINTENANCE') THEN
+								CASE WHEN  RSE.Duration_Actual >= 8 THEN 1 ELSE ROUND(RSE.Duration_Actual / 8, 2) END 
+								ELSE 0 END AS MUBD 
+					FROM dbo.uv_SQL_RSE_SplitShifts RSE
+					WHERE RSE.DATE BETWEEN @PARM_START AND @PARM_STOP
+						AND (CONVERT(DATE, DATEADD(d, - DATEPART(dw, RSE.Date) + 1, RSE.Date)) = @PARM_WE OR @PARM_WE IS NULL) 
+						AND RSE.PURPOSE IN ('HOLIDAY', 'PTO', 'UNSCHED_PTO', 'PROD_OFF_PTO', 'BEREAVEMENT', 'JURY', 'LOA', 'TRAINING', 'ROTATION', 'MAINTENANCE')
+				) X 
+				GROUP BY OHS_ID
+						, WE
+			) T ON T.OHS_ID = R.OHS_ID
+				AND T.WE = R.WE
+
+--SELECT * FROM @TBL_START --where OHS_ID = '100113'
+
+INSERT INTO @TBL_SQL_RSE
+	SELECT	PERIOD			
+			, OHS_ID		
+			, AE			
+			, WE			
+			, WO_No			
+			, date_booked	
+			, WO_Status		
+			, SUM(WO_Days) AS WO_Days
+			, 0 AS UNIT_Days
+			, SUM(BACKLOG_Days) AS BACKLOG_Days
+			, 0 AS UNIT_BACKLOG_Days
+	FROM
+	(
+		SELECT	MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(RSE.Date) AS PERIOD
+				, RSE.Res_no AS OHS_ID
+				, WOH.[Account Administrator] AS AE
+				, RSE.WO_No
+				, CONVERT(DATE, DATEADD(d, - DATEPART(dw, RSE.Date) + 1, RSE.Date)) AS WE
+				, RSE.Date
+				, WOH.date_booked
+				, S.WO_Status
+				, MIS_Reports.dbo.uf_NAV_RSE_ShiftSize(SUM(RSE.duration_plan), RSE.WO_no, 0) AS WO_Days
+				, 0 AS BACKLOG_Days
+		FROM dbo.uv_SQL_RSE_SplitShifts RSE
+			INNER JOIN dbo.[Examinetics$Work Order Header] WOH ON WOH.No_ = RSE.WO_no
+			INNER JOIN dbo.uv_WO_Status S ON S.WO_No = WOH.No_
+		WHERE RSE.Date BETWEEN @PARM_START AND @PARM_STOP
+			AND (CONVERT(DATE, DATEADD(d, - DATEPART(dw, RSE.Date) + 1, RSE.Date)) = @PARM_WE OR @PARM_WE IS NULL) 
+			AND WOH.service_type <> 'AUDIO'
+			--AND S.WO_Status NOT IN ('OPEN', 'LOST', 'CANCELLED') --, 'CLOSED')
+			AND S.WO_Status NOT IN ('CANCELLED', 'OPEN', 'LOST', 'REQUESTED', 'VERBAL')
+			AND WOH.[Account Administrator] IN ('JENSLEY')
+			AND RSE.Type = 1
+			AND RSE.Res_no <> ''
+			AND RSE.Purpose = 'SHIFT'
+		GROUP BY RSE.Res_no
+				, WOH.[Account Administrator]
+				, RSE.WO_No
+				, RSE.Date
+				, WOH.date_booked
+				, S.WO_Status
+
+		UNION ALL
+		SELECT	MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(WOH.[Service Start Date]) AS PERIOD
+				, RR.target AS OHS_ID
+				, WOH.[Account Administrator] AS AE
+				, WOH.No_ AS WO_no
+				, CONVERT(DATE, DATEADD(d, - DATEPART(dw, WOH.[Service Start Date]) + 1, WOH.[Service Start Date])) AS WE
+				, WOH.[Service Start Date] AS Date
+				, WOH.date_booked
+				, S.WO_Status
+				, 0 AS WO_Days
+				, SUM(MIS_Reports.dbo.uf_NAV_WOL_TotalOHSReq_Actual(WOH.No_)) AS BACKLOG_Days
+		FROM dbo.[Examinetics$Work Order Header] WOH
+			INNER JOIN dbo.uv_WO_Status S ON S.WO_No = WOH.No_
+			LEFT OUTER JOIN	dbo.Examinetics$region_mgmt REG ON REG.region_no = WOH.region_no
+														AND (REG.date_stop = '1/1/1753' OR REG.date_stop >= CONVERT(DATE, GETDATE()))
+			LEFT OUTER JOIN dbo.Examinetics$region_rule RR ON RR.region_no = REG.region_no
+														AND RR.type = 'PERSON'
+		WHERE WOH.[Service Start Date] BETWEEN DATEADD(d, -90, @PARM_START) AND @PARM_STOP
+			AND WOH.service_type <> 'AUDIO'
+			AND S.WO_Status IN ('OPEN')
+			AND RR.target IS NOT NULL
+			AND WOH.[Account Administrator] IN ('JENSLEY')
+		GROUP BY RR.target
+				, WOH.[Account Administrator]
+				, WOH.No_
+				, WOH.[Service Start Date]
+				, WOH.date_booked
+				, S.WO_Status
+
+	) T
+	GROUP BY PERIOD
+			, OHS_ID		
+			, AE			
+			, WE			
+			, WO_No			
+			, date_booked	
+			, WO_Status		
+
+select * from @TBL_SQL_RSE
+/*
+UPDATE T
+SET T.UNIT_Days = ROUND(MIS_Reports.dbo.uf_NAV_WOL_TotalDayRates(A.WO_No) / A.WO_CT, 2)
+FROM @TBL_SQL_RSE T
+	INNER JOIN
+		(
+			SELECT	WO_No
+					, COUNT(WO_No) AS WO_CT
+			FROM @TBL_SQL_RSE
+			WHERE WO_Status NOT IN ('OPEN')
+			GROUP BY WO_No
+		) A ON A.WO_No = T.WO_No
+
+UPDATE T
+SET T.UNIT_BACKLOG_Days = ROUND(MIS_Reports.dbo.uf_NAV_WOL_TotalDayRates(A.WO_No) / A.WO_CT, 2)
+FROM @TBL_SQL_RSE T
+	INNER JOIN
+		(
+			SELECT	WO_No
+					, COUNT(WO_No) AS WO_CT
+			FROM @TBL_SQL_RSE
+			WHERE WO_Status IN ('OPEN')
+			GROUP BY WO_No
+		) A ON A.WO_No = T.WO_No
+*/
+-- SELECT * FROM @TBL_SQL_RSE --WHERE ae = 'BPRATT' ORDER BY WO_No
+/*
+INSERT INTO @TBL_PLAN
+	SELECT	GOAL.Period
+			, GOAL.tech_no	AS OHS_ID
+			, COALESCE(GOAL.HS_Home, 0) + COALESCE(GOAL.HS_Away, 0) + COALESCE(GOAL.Routed, 0) + COALESCE(GOAL.Rail, 0)	AS PLN_HRS
+			, B.AE_WE_CT
+			, CASE	WHEN COALESCE(B.AE_WE_CT, 0) = 0 
+					THEN COALESCE(GOAL.HS_Home, 0) + COALESCE(GOAL.HS_Away, 0) + COALESCE(GOAL.Routed, 0) + COALESCE(GOAL.Rail, 0) 
+					ELSE (COALESCE(GOAL.HS_Home, 0) + COALESCE(GOAL.HS_Away, 0) + COALESCE(GOAL.Routed, 0) + COALESCE(GOAL.Rail, 0)) / B.AE_WE_CT END AS OHS_PLN_Days
+	FROM dbo.[Examinetics$OHS_Deployment_Goals] GOAL
+		INNER JOIN dbo.Examinetics$Resource R ON R.No_ = GOAL.tech_no
+											AND R.Blocked = 0
+		LEFT OUTER JOIN
+		(
+			SELECT	OHS_ID
+					, COUNT(DISTINCT AE + CONVERT(VARCHAR(10), WE, 101)) AS AE_WE_CT
+			FROM @TBL_SQL_RSE
+			WHERE WO_Days > 0
+			GROUP BY OHS_ID
+			--HAVING SUM(COALESCE(WO_Days, 0)) > 0
+		) B ON B.OHS_ID = GOAL.tech_no
+	WHERE GOAL.[Year] = MIS_Reports.dbo.uf_NAV_AccountingPeriodYear(@PARM_START)
+		AND GOAL.Period = MIS_Reports.dbo.uf_NAV_AccountingPeriodNo(@PARM_START)
+
+--SELECT * FROM @TBL_PLAN --WHERE OHS_ID = '100113' ORDER BY OHS_ID
+*/ 
+/*
+INSERT INTO @TBL_FINAL
+	SELECT	X.PERIOD
+			, X.OHS_ID
+			, X.AE
+			, X.WE
+			, COALESCE(P.OHS_PLN_Days, 0)			AS OHS_PLN_Days
+			, COALESCE(SUM(X.WO_Booked), 0)			AS TOTAL_WO_Booked
+			, COALESCE(SUM(X.WO_Opened), 0)			AS TOTAL_WO_Opened
+			, COALESCE(SUM(X.OHS_Days) - SUM(X.PREVIOUS_OHS_Days), 0) AS PREVIOUS_OHS_Days
+			, COALESCE(SUM(X.OHS_Days), 0)			AS CURRENT_OHS_Days
+			, COALESCE(SUM(X.UNIT_Days) - SUM(X.PREVIOUS_UNIT_Days), 0) AS PREVIOUS_UNIT_Days
+			, COALESCE(SUM(X.UNIT_Days), 0)			AS CURRENT_UNIT_Days
+			, COALESCE(SUM(X.OHS_Days) - (SUM(X.OHS_Days) - SUM(X.PREVIOUS_OHS_Days)), 0) AS DIFF_OHS_DAY
+			, COALESCE(SUM(X.UNIT_Days) - (SUM(X.UNIT_Days) - SUM(X.PREVIOUS_UNIT_Days)), 0) AS DIFF_UNIT_DAY
+			, COALESCE(SUM(X.BACKLOG_Days), 0)		AS TOTAL_OHS_BACKLOG_Days
+			, COALESCE(SUM(X.UNIT_BACKLOG_Days), 0)	AS TOTAL_UNIT_BACKLOG_Days
+			, COALESCE(SUM(X.TOTAL_OHS_Days), 0)		AS TOTAL_OHS_Days
+			, COALESCE(SUM(X.TOTAL_UNIT_Days), 0)	AS TOTAL_UNIT_Days
+			, CASE WHEN COALESCE(SUM(X.TOTAL_OHS_Days), 0) = 0 THEN 0 ELSE ROUND(COALESCE(ST.CAP_DAYS, 0) / CT.AE_CT, 1) END AS TOTAL_OHS_CAP_DAYS
+			, COALESCE(SUM(X.TOTAL_UNIT_Days), 0) AS TOTAL_UNIT_CAP_DAYS
+	FROM
+	(
+		SELECT	RSE.PERIOD
+				, RSE.OHS_ID
+				, RSE.WE
+				, RSE.WO_No
+				, RSE.AE
+				, COALESCE(RSE.WO_Days, 0) AS TOTAL_OHS_Days
+				, COALESCE(RSE.UNIT_Days, 0) AS TOTAL_UNIT_Days
+				, NULLIF(RSE.date_booked, '1/1/1753') AS Booked_Date
+				, CASE WHEN NULLIF(RSE.date_booked, '1/1/1753') IS NOT NULL THEN 1 ELSE 0 END AS WO_Booked
+				, CASE WHEN RSE.WO_Status = 'OPEN' THEN 1 ELSE 0 END AS WO_Opened
+				, CASE WHEN DataPipe_PROD.dbo.uf_EXM_ProcessingDaysElapsed(NULLIF(RSE.date_booked, '1/1/1753'),GETDATE()) IN (0, 1) THEN RSE.WO_Days	ELSE 0 END AS PREVIOUS_OHS_Days
+				, CASE WHEN DataPipe_PROD.dbo.uf_EXM_ProcessingDaysElapsed(NULLIF(RSE.date_booked, '1/1/1753'),GETDATE()) IN (0, 1) THEN RSE.UNIT_Days	ELSE 0 END AS PREVIOUS_UNIT_Days
+				, CASE WHEN NULLIF(RSE.date_booked, '1/1/1753') IS NOT NULL THEN RSE.WO_Days ELSE 0 END AS OHS_Days
+				, CASE WHEN NULLIF(RSE.date_booked, '1/1/1753') IS NOT NULL THEN RSE.UNIT_Days ELSE 0 END AS UNIT_Days
+				, CASE WHEN RSE.WO_Status = 'OPEN' THEN RSE.BACKLOG_Days ELSE 0 END AS BACKLOG_Days
+				, CASE WHEN RSE.WO_Status = 'OPEN' THEN RSE.UNIT_BACKLOG_Days ELSE 0 END AS UNIT_BACKLOG_Days
+		FROM @TBL_SQL_RSE RSE
+	) X
+	INNER JOIN 
+		(
+			SELECT	OHS_ID, WE
+					, COUNT(DISTINCT AE) AS AE_CT
+			FROM
+			(
+				SELECT	OHS_ID, AE, WE
+						, SUM(COALESCE(WO_Days, 0)) AS TOTAL_OHS_Days
+				FROM @TBL_SQL_RSE
+				GROUP BY OHS_ID, AE, WE
+				HAVING SUM(COALESCE(WO_Days, 0)) > 0
+			) AE
+				GROUP BY OHS_ID, WE
+		) CT ON CT.OHS_ID = X.OHS_ID
+			AND CT.WE = X.WE
+	LEFT OUTER JOIN @TBL_PLAN P ON P.OHS_ID = X.OHS_ID -- Calculate Planned hours by AE, by WE
+	LEFT OUTER JOIN @TBL_START ST ON ST.OHS_ID = X.OHS_ID
+						AND ST.WE = X.WE
+	--WHERE X.OHS_ID = '100113'
+	GROUP BY X.PERIOD
+			, X.OHS_ID
+			, X.AE
+			, X.WE
+			, CT.AE_CT
+			, COALESCE(P.OHS_PLN_Days, 0)
+			, ST.CAP_DAYS
+	HAVING COALESCE(SUM(X.TOTAL_OHS_Days), 0) > 0
+*/
+/*
+INSERT INTO @TBL_FINAL
+	SELECT	P.PERIOD
+			, P.OHS_ID
+			, 'Y-NOT ASSIGNED' AS AE
+			, CONVERT(DATETIME, '1/1/1900') AS WE
+			, P.OHS_PLN_Days
+			, 0 AS TOTAL_WO_Booked	
+			, 0 AS TOTAL_WO_Opened	
+			, 0 AS PREVIOUS_OHS_Days	
+			, 0 AS CURRENT_OHS_Days	
+			, 0 AS PREVIOUS_UNIT_Days	
+			, 0 AS CURRENT_UNIT_Days	
+			, 0 AS DIFF_OHS_DAY			
+			, 0 AS DIFF_UNIT_DAY			
+			, 0 AS TOTAL_OHS_BACKLOG_Days
+			, 0 AS TOTAL_UNIT_BACKLOG_Days
+			, 0 AS TOTAL_OHS_Days		
+			, 0 AS TOTAL_UNIT_Days		
+			, 0 AS TOTAL_OHS_CAP_DAYS	
+			, 0 AS TOTAL_UNIT_CAP_DAYS	
+	FROM @TBL_PLAN P
+	WHERE P.OHS_ID NOT IN (SELECT DISTINCT OHS_ID FROM @TBL_FINAL)
+
+SELECT	T.PERIOD
+		, T.AE
+		, T.TARGET_OHS_PLN_DAYS
+		, P.TARGET_UNIT_PLN_DAYS
+		, T.OHS_TWC
+		, P.UNIT_TWC
+		, T.TOTAL_OHS_CAP_DAYS
+		, P.TARGET_UNIT_PLN_DAYS AS TOTAL_UNIT_CAP_DAYS
+		, T.TOTAL_OHS_BACKLOG_Days
+		, T.TOTAL_UNIT_BACKLOG_Days
+		, T.TOTAL_OHS_Days
+		, T.TOTAL_UNIT_Days
+		, T.TOTAL_OHS_Days - T.TARGET_OHS_PLN_DAYS		AS OHS_DAYS_VS_TARGET 
+		, T.TOTAL_UNIT_Days - P.TARGET_UNIT_PLN_DAYS	AS UNIT_DAYS_VS_TARGET 
+		, T.TOTAL_OHS_Days - T.OHS_TWC					AS OHS_DAYS_VS_TWC
+		, T.TOTAL_UNIT_Days - P.UNIT_TWC				AS UNIT_DAYS_VS_TWC
+		, T.DIFF_OHS_DAY
+		, T.DIFF_UNIT_DAY
+		, CASE WHEN T.TOTAL_OHS_CAP_DAYS = 0	THEN 0 ELSE T.CURRENT_OHS_Days / T.TOTAL_OHS_CAP_DAYS		END AS OHS_PCT_EFF
+		, CASE WHEN T.TOTAL_UNIT_CAP_DAYS = 0	THEN 0 ELSE T.CURRENT_UNIT_Days / T.TOTAL_UNIT_CAP_DAYS		END AS UNIT_PCT_EFF
+		, CASE WHEN T.TARGET_OHS_PLN_DAYS = 0	THEN 0 ELSE T.CURRENT_OHS_Days / T.TARGET_OHS_PLN_DAYS		END AS OHS_INCENTIVE_EFF
+		, CASE WHEN P.TARGET_UNIT_PLN_DAYS = 0	THEN 0 ELSE T.CURRENT_UNIT_Days / P.TARGET_UNIT_PLN_DAYS	END AS UNIT_INCENTIVE_EFF
+
+		--, T.TOTAL_WO_Booked
+		--, T.TOTAL_WO_Opened
+		--, T.PREVIOUS_OHS_Days
+		--, T.CURRENT_OHS_Days
+		--, T.PREVIOUS_UNIT_Days
+		--, T.CURRENT_UNIT_Days
+		--, W_DAYS
+		--, CASE	WHEN T.TOTAL_OHS_Days - T.OHS_TWC > 0 THEN 0
+		--		ELSE ABS(ROUND((T.TOTAL_OHS_Days - T.OHS_TWC) / T.W_DAYS, 1)) END AS OHS_DBA_TO_TWC
+		--, CASE	WHEN T.TOTAL_UNIT_Days - P.UNIT_TWC > 0 THEN 0
+		--		ELSE ABS(ROUND((T.TOTAL_UNIT_Days - P.UNIT_TWC) / T.W_DAYS, 1)) END AS UNIT_DBA_TO_TWC
+
+FROM
+(
+	SELECT	PERIOD
+			, AE
+			, COALESCE(SUM(TOTAL_WO_Booked), 0)										AS TOTAL_WO_Booked
+			, COALESCE(SUM(TOTAL_WO_Opened), 0)										AS TOTAL_WO_Opened
+			, COALESCE(SUM(PREVIOUS_OHS_Days), 0)									AS PREVIOUS_OHS_Days
+			, COALESCE(SUM(CURRENT_OHS_Days), 0)									AS CURRENT_OHS_Days
+			, COALESCE(SUM(PREVIOUS_UNIT_Days), 0)									AS PREVIOUS_UNIT_Days
+			, COALESCE(SUM(CURRENT_UNIT_Days), 0)									AS CURRENT_UNIT_Days
+			, COALESCE(SUM(DIFF_OHS_DAY), 0)										AS DIFF_OHS_DAY
+			, COALESCE(SUM(DIFF_UNIT_DAY), 0)										AS DIFF_UNIT_DAY
+			, COALESCE(SUM(TOTAL_OHS_BACKLOG_Days), 0)								AS TOTAL_OHS_BACKLOG_Days
+			, COALESCE(SUM(TOTAL_UNIT_BACKLOG_Days), 0)								AS TOTAL_UNIT_BACKLOG_Days
+			, COALESCE(SUM(TOTAL_OHS_Days), 0)										AS TOTAL_OHS_Days
+			, COALESCE(SUM(TOTAL_UNIT_Days), 0)										AS TOTAL_UNIT_Days
+			, COALESCE(SUM(TOTAL_OHS_CAP_DAYS), 0)										AS TOTAL_OHS_CAP_DAYS
+			, COALESCE(SUM(TOTAL_UNIT_CAP_DAYS), 0)									AS TOTAL_UNIT_CAP_DAYS
+			, CONVERT(DEC(10,3), ROUND(COALESCE(SUM(OHS_PLN_Days), 0), 3))			AS TARGET_OHS_PLN_DAYS
+			, CONVERT(DEC(10,3), ROUND(COALESCE(SUM(OHS_PLN_Days), 0) * 1.05, 3))	AS OHS_TWC
+			, DataPipe_PROD.dbo.uf_EXM_ProcessingDaysElapsed(GETDATE(), @PARM_STOP)	AS W_DAYS
+	FROM @TBL_FINAL
+	GROUP BY PERIOD
+			, AE
+
+	UNION ALL
+	SELECT	PERIOD
+			, 'Z-TOTAL' AS AE
+			, COALESCE(SUM(TOTAL_WO_Booked), 0)										AS TOTAL_WO_Booked
+			, COALESCE(SUM(TOTAL_WO_Opened), 0)										AS TOTAL_WO_Opened
+			, COALESCE(SUM(PREVIOUS_OHS_Days), 0)									AS PREVIOUS_OHS_Days
+			, COALESCE(SUM(CURRENT_OHS_Days), 0)									AS CURRENT_OHS_Days
+			, COALESCE(SUM(PREVIOUS_UNIT_Days), 0)									AS PREVIOUS_UNIT_Days
+			, COALESCE(SUM(CURRENT_UNIT_Days), 0)									AS CURRENT_UNIT_Days
+			, COALESCE(SUM(DIFF_OHS_DAY), 0)										AS DIFF_OHS_DAY
+			, COALESCE(SUM(DIFF_UNIT_DAY), 0)										AS DIFF_UNIT_DAY
+			, COALESCE(SUM(TOTAL_OHS_BACKLOG_Days), 0)									AS TOTAL_OHS_BACKLOG_Days
+			, COALESCE(SUM(TOTAL_UNIT_BACKLOG_Days), 0)								AS TOTAL_UNIT_BACKLOG_Days
+			, COALESCE(SUM(TOTAL_OHS_Days), 0)										AS TOTAL_OHS_Days
+			, COALESCE(SUM(TOTAL_UNIT_Days), 0)										AS TOTAL_UNIT_Days
+			, COALESCE(SUM(TOTAL_OHS_CAP_DAYS), 0)										AS TOTAL_OHS_CAP_DAYS
+			, COALESCE(SUM(TOTAL_UNIT_CAP_DAYS), 0)									AS TOTAL_UNIT_CAP_DAYS
+			, CONVERT(DEC(10,3), ROUND(COALESCE(SUM(OHS_PLN_Days), 0), 3))			AS TARGET_OHS_PLN_DAYS
+			, CONVERT(DEC(10,3), ROUND(COALESCE(SUM(OHS_PLN_Days), 0) * 1.05, 3))	AS OHS_TWC
+			, DataPipe_PROD.dbo.uf_EXM_ProcessingDaysElapsed(GETDATE(), @PARM_STOP) AS W_DAYS
+	FROM @TBL_FINAL 
+	GROUP BY PERIOD
+) T
+		INNER JOIN 
+			(
+				SELECT	PERIOD
+						, AE
+						, CONVERT(DEC(10,3), ROUND(COALESCE(UNIT_PLN_Days, 0), 3))			AS TARGET_UNIT_PLN_DAYS
+						, CONVERT(DEC(10,3), ROUND(COALESCE(UNIT_PLN_Days, 0) * 1.05, 3))	AS UNIT_TWC
+				FROM @TBL_UNITS_PLAN
+
+				UNION ALL
+				SELECT	PERIOD
+						, 'Z-TOTAL' AS AE
+						, CONVERT(DEC(10,3), ROUND(COALESCE(SUM(UNIT_PLN_Days), 0), 3))	AS TARGET_UNIT_PLN_DAYS
+						, CONVERT(DEC(10,3), ROUND(COALESCE(SUM(UNIT_PLN_Days), 0) * 1.05, 3))	AS UNIT_TWC
+				FROM @TBL_UNITS_PLAN
+				GROUP BY PERIOD
+			)P ON P.PERIOD = T.PERIOD
+				AND P.AE = T.AE
+*/

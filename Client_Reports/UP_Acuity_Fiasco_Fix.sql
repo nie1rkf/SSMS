@@ -1,0 +1,258 @@
+IF EXISTS (	SELECT  * FROM tempdb.dbo.sysobjects O
+			WHERE O.xtype IN ('U')  
+				AND O.id = object_id(N'tempdb..#TBL_TEMP'))
+DROP TABLE #TBL_TEMP;
+
+CREATE TABLE #TBL_TEMP
+(
+	SECOND_ID	VARCHAR(25)
+	, TEST_DATE	DATETIME
+	, CHK		VARCHAR(2)
+)
+
+INSERT INTO #TBL_TEMP (SECOND_ID, TEST_DATE)
+VALUES ('00113497', '06/17/2025')
+, ('00413327', '06/17/2025')
+, ('00427203', '06/17/2025')
+, ('00413272', '06/18/2025')
+, ('00306290', '06/23/2025')
+, ('00065661', '06/17/2025')
+, ('00423676', '06/24/2025')
+, ('00432443', '06/24/2025')
+, ('00159288', '06/24/2025')
+, ('00414153', '06/24/2025')
+, ('00457514', '06/23/2025')
+, ('00411511', '06/23/2025')
+, ('00528339', '06/25/2025')
+, ('00516401', '06/25/2025')
+, ('00451250', '06/24/2025')
+, ('00443629', '06/26/2025')
+, ('00518037', '06/26/2025')
+, ('00229192', '06/23/2025')
+, ('00431153', '06/27/2025')
+, ('00469666', '07/02/2025')
+, ('00443758', '06/26/2025')
+, ('00446403', '07/01/2025')
+, ('00058917', '07/01/2025')
+, ('00493846', '07/03/2025')
+, ('00402078', '07/03/2025')
+, ('00516033', '07/03/2025')
+, ('00518263', '07/09/2025')
+, ('00454392', '07/11/2025')
+, ('00404079', '07/11/2025')
+, ('00516556', '07/11/2025')
+, ('00486101', '07/11/2025')
+, ('00497555', '07/14/2025')
+, ('00506079', '07/14/2025')
+, ('00465663', '07/14/2025')
+, ('00436003', '07/16/2025')
+, ('00454279', '07/16/2025')
+, ('00472230', '07/16/2025')
+, ('00403833', '07/09/2025')
+, ('00439192', '07/21/2025')
+, ('00446079', '07/21/2025')
+, ('00429579', '07/11/2025')
+, ('00510774', '07/22/2025')
+, ('00456208', '07/18/2025')
+, ('00422410', '07/24/2025')
+, ('00521286', '07/24/2025')
+, ('00519495', '07/24/2025')
+, ('00412117', '07/23/2025')
+, ('00405677', '07/25/2025')
+, ('00468101', '07/28/2025')
+, ('00113161', '07/28/2025')
+, ('00477535', '07/29/2025')
+, ('00461381', '07/29/2025')
+, ('00534416', '07/29/2025')
+, ('00519760', '07/29/2025')
+, ('00417467', '07/29/2025')
+, ('00425880', '07/30/2025')
+, ('00437535', '07/30/2025')
+, ('00448274', '07/31/2025')
+, ('00469157', '07/31/2025')
+, ('00446206', '07/31/2025')
+, ('00402542', '07/31/2025')
+, ('00453296', '08/01/2025')
+, ('00306031', '08/04/2025')
+, ('00157564', '08/04/2025')
+, ('00534484', '08/04/2025')
+, ('00404729', '08/06/2025')
+, ('00435499', '08/07/2025')
+, ('00462203', '08/06/2025')
+, ('00428184', '08/06/2025')
+, ('00505906', '08/08/2025')
+, ('00521083', '08/08/2025')
+, ('00435966', '08/11/2025')
+, ('00475886', '08/11/2025')
+, ('00414404', '08/12/2025')
+, ('00028877', '08/08/2025')
+, ('00442138', '08/12/2025')
+, ('00422797', '08/13/2025')
+, ('00449504', '08/13/2025')
+, ('00477935', '08/14/2025')
+, ('00473468', '08/14/2025')
+, ('00536520', '08/15/2025')
+, ('00532568', '08/15/2025')
+, ('00450524', '08/15/2025')
+, ('00458343', '08/15/2025')
+, ('00537071', '08/18/2025')
+, ('00537131', '08/18/2025')
+, ('00536986', '08/18/2025')
+, ('00444946', '08/14/2025')
+, ('00434540', '08/08/2025')
+, ('00477260', '08/19/2025')
+, ('00533458', '08/19/2025')
+, ('00401315', '08/19/2025')
+, ('00439241', '08/20/2025')
+, ('00258688', '08/15/2025')
+, ('00448411', '08/21/2025')
+, ('00537154', '08/19/2025')
+, ('00352244', '08/21/2025')
+, ('00426276', '08/21/2025')
+, ('00429477', '08/22/2025')
+, ('00537222', '08/21/2025')
+, ('00537259', '08/22/2025')
+, ('00457173', '08/22/2025')
+, ('00449136', '08/20/2025')
+, ('00515017', '08/22/2025')
+, ('00537025', '08/25/2025')
+, ('00537254', '08/26/2025')
+, ('00454279', '08/26/2025')
+, ('00405984', '08/20/2025')
+, ('00417168', '08/28/2025')
+, ('00416580', '08/28/2025')
+, ('00537275', '08/29/2025')
+, ('00537295', '08/29/2025')
+, ('00537268', '08/29/2025')
+, ('00537299', '08/29/2025')
+, ('00515663', '08/29/2025')
+, ('00434537', '08/28/2025')
+, ('00412259', '09/05/2025')
+, ('00467116', '09/05/2025')
+, ('00456871', '09/05/2025')
+, ('00537369', '09/05/2025')
+, ('00537411', '09/08/2025')
+, ('00537355', '09/08/2025')
+, ('00537376', '09/08/2025')
+, ('00347338', '09/09/2025')
+, ('00521044', '09/09/2025')
+, ('00450208', '09/09/2025')
+, ('00537441', '09/09/2025')
+, ('00537366', '09/08/2025')
+, ('00537343', '09/05/2025')
+, ('00425444', '09/15/2025')
+, ('00537426', '09/15/2025')
+, ('00412052', '09/17/2025')
+, ('00299308', '09/16/2025')
+, ('00537246', '09/18/2025')
+, ('00477956', '09/18/2025')
+, ('00401079', '09/19/2025')
+, ('00411785', '09/19/2025')
+, ('00537288', '09/18/2025')
+, ('00431502', '09/23/2025')
+, ('00428611', '09/19/2025')
+, ('00537612', '09/23/2025')
+, ('00537416', '09/18/2025')
+, ('00537651', '09/25/2025')
+, ('00510033', '09/29/2025')
+, ('00348811', '09/29/2025')
+, ('00438063', '09/29/2025')
+, ('00537533', '09/29/2025')
+, ('00537722', '09/29/2025')
+, ('00508078', '09/29/2025')
+, ('00537739', '09/29/2025')
+, ('00438488', '09/30/2025')
+, ('00414236', '10/02/2025')
+, ('00498169', '10/03/2025')
+, ('00537710', '09/29/2025')
+, ('00537785', '09/30/2025')
+, ('00537752', '10/03/2025')
+, ('00475103', '10/08/2025')
+, ('00418674', '10/08/2025')
+, ('00519060', '10/08/2025')
+, ('00537864', '10/09/2025')
+, ('00537757', '10/07/2025')
+, ('00534732', '10/03/2025')
+, ('00402292', '10/15/2025')
+
+		--, H.TEST_DATE, h.TEST_TIME
+
+		--select *
+		--from dbo.exm_hearing_test_id
+		--where employee_id = '23841183'
+
+--, ex.CreatedDate
+SELECT distinct P.LAST_NAME, P.FIRST_NAME, p.SECOND_ID, p.EMPLOYEE_ID
+		, H.TEST_TYPE, H.TEST_DATE, H.TEST_TIME
+		, MRI.Type_ID
+		, MRT.Review_Type_Name
+		, MRF.Reviewer_Name
+		, MRF.Review_Date
+		, CASE MRF.Review_Action
+			WHEN 0 THEN 'Action Not Required'
+			WHEN 1 THEN 'Internal Review'
+			WHEN 2 THEN 'Employer Notification' END AS Review_Action
+
+
+		, CASE MRF.Review_Status
+			WHEN 0 THEN 'Review Not Required'
+			WHEN 1 THEN 'Pending'
+			WHEN 2 THEN 'Complete'
+			WHEN 3 THEN 'Pending Review' END AS Review_Status
+		, ex.CreatedDate
+FROM #TBL_TEMP T
+	INNER JOIN dbo.PERSONNEL P ON P.SECOND_ID = T.SECOND_ID
+							AND P.ORG2_ID = '100500'
+	left outer join dbo.HEARING H ON H.EMPLOYEE_ID = P.EMPLOYEE_ID
+							AND H.TEST_DATE = T.TEST_DATE
+							--AND H.TEST_TIME = '1900-01-01 03:00:01.000'
+	left outer join dbo.exm_hearing_test_id ex on ex.Employee_id = h.EMPLOYEE_ID
+								and ex.Record_Date = h.TEST_DATE
+								and ex.Record_Time = h.TEST_TIME
+	LEFT OUTER JOIN dbo.EXM_MedicalReviewIssues MRI
+			INNER JOIN dbo.EXM_MedicalReviewIssueTypes MRT ON MRT.Review_Type_ID = MRI.Type_ID
+			LEFT OUTER JOIN dbo.EXM_MedicalReviewFindings MRF ON MRF.Review_Issue_ID = MRI.Issue_ID
+			ON MRI.Employee_ID = H.EMPLOYEE_ID
+										AND MRI.Review_Category_ID = 15
+										AND MRI.TEST_DATE = H.TEST_DATE
+										AND MRI.TEST_TIME = H.TEST_TIME
+WHERE MRI.Issue_ID IS NOT NULL
+	AND MRF.Review_Issue_ID IS NOT NULL
+--where H.TEST_TIME is not null
+ORDER BY P.LAST_NAME, P.FIRST_NAME
+
+
+--SELECT * FROM dbo.EXM_Options
+--WHERE option_type IN ('HEAR_ACTION_STATUS', 'HEAR_REVIEW_ACTION', 'HEAR_REVIEW_REASON')
+SELECT distinct P.LAST_NAME, P.FIRST_NAME, p.SECOND_ID, p.EMPLOYEE_ID
+		, H.TEST_TYPE, H.TEST_DATE, H.TEST_TIME
+		, B.Source_Type
+		, MRI.Type_ID
+		, MRT.Review_Type_Name
+		, MRF.Reviewer_Name
+		, MRF.Review_Date
+		, CASE MRF.Review_Action
+			WHEN 0 THEN 'Action Not Required'
+			WHEN 1 THEN 'Internal Review'
+			WHEN 2 THEN 'Employer Notification' END AS Review_Action
+
+
+		, CASE MRF.Review_Status
+			WHEN 0 THEN 'Review Not Required'
+			WHEN 1 THEN 'Pending'
+			WHEN 2 THEN 'Complete'
+			WHEN 3 THEN 'Pending Review' END AS Review_Status
+from dbo.HEARING h
+	INNER JOIN dbo.PERSONNEL P ON P.EMPLOYEE_ID = h.EMPLOYEE_ID
+	INNER JOIN dbo.BATCH B ON B.BATCH_ID = H.BATCH_ID
+	INNER JOIN dbo.EXM_MedicalReviewIssues MRI
+			INNER JOIN dbo.EXM_MedicalReviewIssueTypes MRT ON MRT.Review_Type_ID = MRI.Type_ID
+			LEFT OUTER JOIN dbo.EXM_MedicalReviewFindings MRF ON MRF.Review_Issue_ID = MRI.Issue_ID
+		ON MRI.Employee_ID = H.EMPLOYEE_ID
+			AND MRI.Review_Category_ID = 15
+			AND MRI.TEST_DATE = H.TEST_DATE
+			AND MRI.TEST_TIME = H.TEST_TIME
+			and MRI.Type_ID = 30
+where h.org2_id = '100500'
+	and h.TEST_DATE >= '1/1/2025'
+	and MRF.Review_Action = 2

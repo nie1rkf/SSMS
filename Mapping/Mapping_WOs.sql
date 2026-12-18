@@ -1,0 +1,31 @@
+DECLARE @TBL_WOs TABLE
+(
+	WO_No			VARCHAR(20)
+	, CUSTOMER_NO	VARCHAR(20)
+	, CUSTOMER_NAME	VARCHAR(30)
+	, ZIP_CODE		VARCHAR(20)
+	, LATITUDE		VARCHAR(50)
+	, LONGITUDE		VARCHAR(50)
+	, SpatialData	GEOGRAPHY
+)
+
+INSERT INTO @TBL_WOs
+	SELECT	DISTINCT T.WO_No
+			, T.CUSTOMER_NO
+			, T.CUSTOMER_NAME
+			, T.ZIP_CODE
+			, ZIP.LATITUDE
+			, ZIP.LONGITUDE
+			, 'POINT(' + ZIP.LONGITUDE + ' ' + ZIP.LATITUDE + ')' AS SpatialData
+	FROM
+	(
+		SELECT	WOH.No_ AS WO_No
+				, WOH.[Customer No_] AS CUSTOMER_NO
+				, WOH.[Customer Name] AS CUSTOMER_NAME
+				, CASE WHEN LEN(WOH.[Service Post Code]) > 5 THEN LEFT(WOH.[Service Post Code], 5) ELSE WOH.[Service Post Code] END AS ZIP_CODE
+		FROM EXAM_PROD.dbo.[Examinetics$Work Order Header] WOH
+		WHERE WOH.[Service Start Date] >= '11/17/2013' AND WOH.[Service End Date] <= '11/23/2013'
+	) T
+		INNER JOIN EXAM_PROD.dbo.EXM_ZipCode ZIP ON ZIP.ZIP_CODE = T.ZIP_CODE
+
+SELECT * FROM @TBL_WOs
